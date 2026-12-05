@@ -62,13 +62,13 @@ const SPECIES = {
 // sol: coeficientes mínimos (solo para comprobar el ajuste y para la guía).
 const BALANCE_REACTIONS = [
   { id: "agua",       group: "Sencillas",     name: "Formación de agua",        r: ["H2", "O2"],    p: ["H2O"],        sol: [2, 1, 2] },
-  { id: "hcl",        group: "Sencillas",     name: "Cloruro de hidrógeno",     r: ["H2", "Cl2"],   p: ["HCl"],        sol: [1, 1, 2] },
+  { id: "hcl",        group: "Sencillas",     name: "Síntesis del cloruro de hidrógeno", r: ["H2", "Cl2"], p: ["HCl"], sol: [1, 1, 2] },
   { id: "amoniaco",   group: "Sencillas",     name: "Síntesis del amoniaco",    r: ["N2", "H2"],    p: ["NH3"],        sol: [1, 3, 2] },
   { id: "mgo",        group: "Sencillas",     name: "Oxidación del magnesio",   r: ["Mg", "O2"],    p: ["MgO"],        sol: [2, 1, 2] },
   { id: "nacl",       group: "Sencillas",     name: "Formación de sal común",   r: ["Na", "Cl2"],   p: ["NaCl"],       sol: [2, 1, 2] },
   { id: "caco3",      group: "Sencillas",     name: "Descomposición del carbonato de calcio (caliza)", r: ["CaCO3"],    p: ["CaO", "CO2"], sol: [1, 1, 1] },
   { id: "h2o2",       group: "Sencillas",     name: "Descomposición del peróxido de hidrógeno", r: ["H2O2"], p: ["H2O", "O2"], sol: [2, 2, 1] },
-  { id: "no2",        group: "Sencillas",     name: "Dióxido de nitrógeno",     r: ["N2", "O2"],    p: ["NO2"],        sol: [1, 2, 2] },
+  { id: "no2",        group: "Sencillas",     name: "Formación de dióxido de nitrógeno", r: ["N2", "O2"], p: ["NO2"], sol: [1, 2, 2] },
   { id: "metano",     group: "Combustiones",  name: "Combustión del metano",    r: ["CH4", "O2"],   p: ["CO2", "H2O"], sol: [1, 2, 1, 2] },
   { id: "propano",    group: "Combustiones",  name: "Combustión del propano",   r: ["C3H8", "O2"],  p: ["CO2", "H2O"], sol: [1, 5, 3, 4] },
   { id: "etano",      group: "Combustiones",  name: "Combustión del etano",     r: ["C2H6", "O2"],  p: ["CO2", "H2O"], sol: [2, 7, 4, 6] },
