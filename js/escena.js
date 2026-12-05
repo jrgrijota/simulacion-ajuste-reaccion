@@ -57,8 +57,8 @@ function calcularEscena() {
 function retEscritorio() {
     if (!esReactor()) return { W: 1330, H: 680, movil: false,
         EQ: { x: 0, y: 0, w: 1330, h: 132 },
-        BAL: { x: 0, y: 148, w: 880, h: 392, cx: 440, PV: 468, BRZ: 215, cw: 350, ch: 170, k: 1 },
-        PAN: { x: 896, y: 148, w: 434, h: 392 }, TIRA: { x: 0, y: 556, w: 1330, h: 124 } };
+        BAL: { x: 0, y: 148, w: 880, h: 532, cx: 440, PV: 574, BRZ: 228, cw: 372, ch: 262, k: 1.25 },
+        PAN: { x: 896, y: 148, w: 434, h: 532, hC: 392 }, PASOS: { x: 896, y: 540, w: 434, h: 140 } };
     return { W: 1330, H: 680, movil: false,
         MAT: { x: 0, y: 0, w: 420, h: 540, cx: 210, yb: 318, k: 1 },
         MOD: { cx: 662, cy: 240, r: 182, yRot: 452, wRot: 372 },
@@ -66,9 +66,9 @@ function retEscritorio() {
 }
 function retMovil() {
     if (!esReactor()) {
-        const EQ = { x: 0, y: 0, w: 370, h: 272, movil: true }, yB = EQ.h + 12;
+        const EQ = { x: 0, y: 0, w: 370, h: 330, movil: true }, yB = EQ.h + 12;
         const BAL = { x: 0, y: yB, w: 370, h: 360, cx: 185, PV: yB + 282, BRZ: 92, cw: 172, ch: 118, k: 0.43, movil: true };
-        const PAN = { x: 0, y: yB + 372, w: 370, h: 340 }, TIRA = { x: 0, y: PAN.y + PAN.h + 12, w: 370, h: 228 };
+        const PAN = { x: 0, y: yB + 372, w: 370, h: 340 }, TIRA = { x: 0, y: PAN.y + PAN.h + 12, w: 370, h: 244 };
         return { W: 370, H: TIRA.y + TIRA.h + 8, movil: true, EQ, BAL, PAN, TIRA };
     }
     const MAT = { x: 0, y: 0, w: 370, h: 490, cx: 185, yb: 260, k: 0.8, movil: true };
@@ -83,9 +83,13 @@ function colocarMandos() {
     if (!esReactor()) {
         const B = LAY.BAL, T_ = LAY.TIRA, P_ = LAY.PAN;
         colocarSobreLienzo($('mandos-escala'), m ? { x: 205, y: B.y + 10, w: 150 } : { x: 628, y: B.y + 11, w: 238 }, W, H);
-        colocarSobreLienzo($('mandos-tira-ver'), m ? { x: 16, y: T_.y + 42, w: 338 } : { x: 24, y: T_.y + 50, w: 392 }, W, H);
-        colocarSobreLienzo($('mandos-tira-pista'), m ? { x: 16, y: T_.y + 170, w: 338 } : { x: 994, y: T_.y + 50, w: 312 }, W, H);
-        colocarSobreLienzo($('btn-comprobar'), m ? { x: 22, y: P_.y + P_.h - 62, w: 180 } : { x: P_.x + 22, y: P_.y + P_.h - 66, w: 200 }, W, H);
+        ubicarBotones();
+        if (m) {
+            colocarSobreLienzo($('mandos-tira-ver'), { x: 16, y: T_.y + 42, w: 338 }, W, H);
+            colocarSobreLienzo($('mandos-tira-pista'), { x: 16, y: T_.y + 184, w: 338 }, W, H);
+        }
+        colocarSobreLienzo($('btn-todo1'), m ? { x: 16, y: LAY.EQ.h - 92, w: 156 } : { x: 16, y: 41, w: 126 }, W, H);
+        colocarSobreLienzo($('btn-comprobar'), m ? { x: 22, y: P_.y + P_.h - 62, w: 180 } : { x: P_.x + 22, y: P_.y + P_.hC - 66, w: 200 }, W, H);
         colocarFichas();
     } else {
         const M = LAY.MAT, P_ = LAY.PAN, T_ = LAY.TIRA;
@@ -94,6 +98,15 @@ function colocarMandos() {
         const gw = m ? T_.w : Math.round(T_.w * 0.56);
         colocarSobreLienzo($('btn-ampliar'), S.zoom ? (m ? { x: 370 - 52, y: 12 } : { x: 1330 - 70, y: 22 }) : { x: T_.x + gw - 44, y: T_.y + 8 }, W, H);
     }
+}
+
+// En escritorio los botones de la reacción van en la franja de mandos (una sola fila); en el móvil, sobre la tira dibujada
+function ubicarBotones() {
+    const m = LAY.movil, barra = $('acciones-ajuste'), ver = $('mandos-tira-ver'), pis = $('mandos-tira-pista');
+    const enBarra = $('btn-ver').parentNode === barra;
+    if (!m && !enBarra) barra.append($('btn-ver'), $('btn-atras'), $('btn-adelante'), $('btn-lento'), $('btn-pista'));
+    else if (m && enBarra) { ver.append($('btn-ver'), $('btn-atras'), $('btn-adelante'), $('btn-lento')); pis.append($('btn-pista')); }
+    ver.hidden = !m; pis.hidden = !m;
 }
 
 // ═════════ AJUSTAR: ESTADO ═════════
@@ -325,7 +338,7 @@ function dibujarAjustar() {
             });
         });
     };
-    dibujarBalanza(B, S.incl, { izq: dibIzq, der: dibDer, mI: txtM(st.mR), mD: txtM(st.mP), colI: col, colD: col,
+    dibujarBalanza(B, S.incl, { nota: i18n.t('La balanza pesa lo que dice tu ecuación; en la realidad la masa siempre se conserva.'), izq: dibIzq, der: dibDer, mI: txtM(st.mR), mD: txtM(st.mP), colI: col, colD: col,
         leyenda: ion ? i18n.t('▭ unidad fórmula: en realidad forman una red') : null });
     // átomos en vuelo (fuera de las cajas)
     if (A && p > 2) {
@@ -344,7 +357,7 @@ function dibujarAjustar() {
         });
     }
     dibujarPanelAjuste(st);
-    dibujarTira();
+    if (m) dibujarTira();
     // sello del momento clave
     if (st.ajustada && st.divisor === 1 && ver) {
         if (!S.selloAj) S.selloAj = { t0: millis() };
@@ -382,10 +395,11 @@ function mensajeAjuste(st) {
     return { k: 'no-' + e + a + b, tag: i18n.t('SIN AJUSTAR'), col: CO.ERR, tag2: nombreMin(i18n.t(reaccion().name)), msg: frase + ' ' + i18n.t('Cambia los coeficientes hasta que cada elemento tenga los mismos átomos.') };
 }
 function dibujarPanelAjuste(st) {
-    const P_ = LAY.PAN, m = LAY.movil, e = mensajeAjuste(st), ver = contarVisible();
+    const P0 = LAY.PAN, m = LAY.movil, e = mensajeAjuste(st), ver = contarVisible(), P_ = m ? P0 : Object.assign({}, P0, { h: P0.hC });
     const kAn = e.k.split('-')[0];
     if (kAn !== S.tagAj) { S.tagAj = kAn; S.tagAjT0 = millis(); anunciar({ tag: e.k, txt: e.tag + '. ' + e.msg }); }
-    tarjetaE(P_.x, P_.y, P_.w, P_.h, m ? 22 : 24, THEME.panelBg);
+    tarjetaE(P0.x, P0.y, P0.w, P0.h, m ? 22 : 24, THEME.panelBg);
+    if (!m) dibujarTira();
     const px = P_.x + 22, xr = P_.x + P_.w - 22, an = P_.w - 44;
     const tw = tagPanel(px, P_.y + 16, e.tag, e.col, S.tagAjT0, m ? 15.5 : 17);
     if (e.tag2) { const t2 = partir(e.tag2, an - tw - 14, { fs: 15, w: 600, sys: true })[0]; T(xr, P_.y + 40, t2, { fs: 15, w: 600, c: THEME.textDim, a: 'end', sys: true }); }
@@ -433,23 +447,23 @@ function dibujarPanelAjuste(st) {
     lp.forEach((t, i) => T(px, pie - (lp.length - 1 - i) * 19, t, { fs: m ? 14 : 16, w: 600, c: THEME.textDim, sys: true }));
 }
 function dibujarTira() {
-    const G = LAY.TIRA, m = LAY.movil;
-    tarjetaE(G.x, G.y, G.w, G.h, m ? 22 : 24);
-    T(G.x + (m ? 18 : 24), G.y + (m ? 28 : 32), i18n.t('La reacción, paso a paso'), { fs: m ? 16 : 17, w: 700, c: THEME.title || THEME.text });
+    const m = LAY.movil, G = m ? LAY.TIRA : LAY.PASOS;
+    if (m) tarjetaE(G.x, G.y, G.w, G.h, 22);
+    else forma(`M${G.x + 22} ${G.y}H${G.x + G.w - 22}`, { s: THEME.linea, sw: 1.4 });
+    T(G.x + (m ? 18 : 22), G.y + (m ? 28 : 30), i18n.t('La reacción, paso a paso'), { fs: m ? 16 : 17, w: 700, c: THEME.title || THEME.text });
     const p = S.anim ? S.anim.p : null;
     const pasos = [[i18n.t('Se rompen'), i18n.t('los enlaces')], [i18n.t('Los átomos'), i18n.t('quedan sueltos')], [i18n.t('Se unen de'), i18n.t('otra manera')]];
-    const x0 = m ? G.x + 62 : G.x + 462, dx = m ? 123 : 190, yS = m ? G.y + 114 : G.y + 62;
+    const x0 = m ? G.x + 62 : G.x + 74, dx = m ? 123 : (G.w - 148) / 2, yS = m ? G.y + 114 : G.y + 66, fs = m ? 13 : 15;
     forma(`M${x0} ${yS}H${x0 + 2 * dx}`, { s: THEME.border, sw: 4, lc: 'round' });
     if (p) forma(`M${x0} ${yS}H${x0 + Math.min(2, Math.max(0, p - 1)) * dx}`, { s: CO.cam, sw: 4, lc: 'round' });
     pasos.forEach(([a, b], i) => {
         const x = x0 + i * dx, act = p != null && p > i, cur = p != null && Math.ceil(p - 1e-6) === i + 1;
+        if (cur) circ_(x, yS, 27, { f: 'g:brillo' });
         circ_(x, yS, cur ? 19 : 16, { f: act ? CO.cam : THEME.hundido, s: act ? INK : THEME.border, sw: 2.5 });
         T(x, yS + 6, String(i + 1), { fs: 17, w: 700, a: 'middle', c: act ? INK : THEME.textDim, fija: true });
-        if (m) { T(x, yS + 36, a, { fs: 13, w: 700, a: 'middle', c: act ? THEME.text : THEME.textDim }); T(x, yS + 52, b, { fs: 13, w: 600, a: 'middle', c: act ? THEME.text : THEME.textDim }); return; }
-        T(x + 30, yS - 6, a, { fs: 16, w: 700, c: act ? THEME.text : THEME.textDim });
-        T(x + 30, yS + 16, b, { fs: 16, w: 600, c: act ? THEME.text : THEME.textDim });
+        T(x, yS + (m ? 36 : 40), a, { fs, w: 700, a: 'middle', c: act ? THEME.text : THEME.textDim });
+        T(x, yS + (m ? 52 : 59), b, { fs, w: 600, a: 'middle', c: act ? THEME.text : THEME.textDim });
     });
-    if (!m) T(G.x + 452, G.y + 112, i18n.t('Los átomos de los reactivos viajan a los huecos de los productos: si sobra o falta alguno, se ve.'), { fs: 15, c: THEME.textDim, sys: true });
 }
 
 // ═════════ REACTOR (PROUST Y LIMITANTE) ═════════
@@ -634,7 +648,7 @@ function dibujarReactor() {
     const total = rx.r.reduce((a, [f], i) => a + Rc.n0[i] * molarMass(f), 0);
     balanzaElectronica(M.cx, M.yb + 14, M.k, n2(total) + ' ' + uMasa());
     // lupa hacia el modelo
-    const lx = M.cx + 26 * M.k, ly = M.yb - 88 * M.k, lr = 34 * M.k;
+    const lx = M.cx + 46 * M.k, ly = M.yb - 84 * M.k, lr = 34 * M.k;
     if (!m) {
         const a1 = Math.atan2(MO.cy - ly, MO.cx - lx), R2 = MO.r + 4, q = (r, a, x0, y0) => `${x0 + r * Math.cos(a)} ${y0 + r * Math.sin(a)}`;
         tr(`M${q(lr, a1 - 1.45, lx, ly)}L${q(R2, a1 - 1.5, MO.cx, MO.cy)}L${q(R2, a1 + 1.5, MO.cx, MO.cy)}L${q(lr, a1 + 1.45, lx, ly)}Z`,
@@ -945,7 +959,7 @@ function actualizarUI() {
         $('btn-comprobar').hidden = S.recuento || S.revelado;
         const lento = S.lento, bl = $('btn-lento');
         bl.setAttribute('aria-pressed', String(lento)); bl.classList.toggle('active', lento);
-        bl.querySelector('.txt-lento').textContent = lento ? i18n.t('sí') : i18n.t('Paso a paso');
+        bl.querySelector('.txt-lento').textContent = lento && LAY && LAY.movil ? i18n.t('sí') : i18n.t('Paso a paso');
         $('btn-ver').hidden = lento; $('btn-atras').hidden = !lento; $('btn-adelante').hidden = !lento;
         const obj = S.anim ? S.anim.obj : 0;
         $('btn-atras').disabled = obj <= 0; $('btn-adelante').disabled = obj >= 3;
@@ -1079,6 +1093,9 @@ function iniciarEventos() {
     $('btn-elegir').addEventListener('click', () => { pintarListaReacciones(); if (!$('panel-elegir').hidden) { const a = $('panel-elegir').querySelector('.tarjeta-r.activa'); if (a) { a.scrollIntoView({ block: 'nearest' }); a.focus({ preventScroll: true }); } } });
     $('sw-recuento').addEventListener('click', () => { S.recuento = !S.recuento; S.revelado = false; S.pista = null; S.anim = null; actualizarUI(); });
     $('btn-comprobar').addEventListener('click', comprobar);
+    // el cartel de los subíndices se cierra al tocar fuera o con Escape
+    document.addEventListener('pointerdown', (e) => { if (S.bocadillo && !(e.target.closest && e.target.closest('.ficha-sub'))) S.bocadillo = null; });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') S.bocadillo = null; });
     $('btn-ver').addEventListener('click', verReaccion);
     $('btn-adelante').addEventListener('click', () => avanzarPaso(1));
     $('btn-atras').addEventListener('click', () => avanzarPaso(-1));

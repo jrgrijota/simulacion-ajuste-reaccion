@@ -79,13 +79,28 @@ body.modo-reactor .selector-reaccion { min-width: 260px; }
 .mandos-escala .carril { flex: 1; display: flex; height: calc(var(--u) * 40); }
 .mandos-escala .carril-btn { flex: 1; justify-content: center; font-size: calc(var(--u) * var(--l15)); padding: 0 calc(var(--u) * 6); }
 .mandos-tira { flex-direction: row; gap: calc(var(--u) * 12); }
-.mandos-tira .boton-suelto, .boton-comprobar {
+.mandos-tira .boton-suelto, .boton-comprobar, .boton-todo1 {
     height: calc(var(--u) * 46); font-size: calc(var(--u) * var(--l16)); padding: 0 calc(var(--u) * 12);
     white-space: nowrap; min-width: 0; flex: 1;
 }
 #mandos-tira-ver #btn-ver { flex: 1.25; }
 .mandos-tira .boton-suelto:disabled { opacity: .45; cursor: default; }
-.boton-comprobar { position: absolute; }
+.boton-comprobar, .boton-todo1 { position: absolute; }
+.boton-todo1 { flex: none !important; }
+/* Franja única de mandos (escritorio): reacción · ver/paso a paso/pista · recuento */
+.acciones-ajuste { display: flex; align-items: center; gap: 10px; margin-left: 10px; padding-left: 16px; border-left: 1.5px solid var(--line); }
+.acciones-ajuste:empty { display: none; }
+.acciones-ajuste .boton-suelto { white-space: nowrap; }
+.acciones-ajuste .boton-suelto:disabled { opacity: .45; cursor: default; }
+@media (min-width: 761px) {
+    body.modo-ajustar .barra-sus .sus-info { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); min-width: 0; flex: none; margin: 0; }
+    body.modo-ajustar .barra-sus { flex-wrap: nowrap; }
+    body.modo-ajustar .selector-reaccion { min-width: 250px; flex: 0 1 300px; }
+}
+@media (min-width: 761px) and (max-width: 1240px) {
+    body.modo-ajustar .barra-sus > .barra-sus-label { display: none; }
+    body.modo-ajustar .barra-sus { flex-wrap: wrap; }
+}
 .mandos-matraz { gap: calc(var(--u) * 6); }
 .mandos-matraz .fila-dos { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 20); }
 .mandos-matraz .fila-slider label { font-size: calc(var(--u) * var(--l17)) !important; }
@@ -200,6 +215,6 @@ body:not(.theme-contrast):not(.theme-marca) .barra-sup .theme-panel { top: 50px;
     .acciones-sim #btn-borrar-exp { min-width: 40px; width: 40px; padding: 0; }
     .acciones-sim .boton-redondo { min-width: 40px; width: 40px; padding: 0; }
     .mandos-escala .lab-escala { display: none; }
-    .mandos-tira .boton-suelto, .boton-comprobar { height: calc(var(--u) * 44); }
+    .mandos-tira .boton-suelto, .boton-comprobar, .boton-todo1 { height: calc(var(--u) * 44); }
     .mandos-matraz .boton-suelto { height: calc(var(--u) * 42); }
 }

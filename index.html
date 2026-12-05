@@ -90,6 +90,7 @@
             <button type="button" id="btn-r-sig" class="flecha-r" aria-label="Reacción siguiente">▶</button>
         </div>
         <button type="button" id="btn-elegir" class="boton-suelto boton-elegir" aria-expanded="false" aria-controls="panel-elegir">Elegir…</button>
+        <div id="acciones-ajuste" class="acciones-ajuste solo-ajustar" role="group" aria-label="La reacción, paso a paso"></div>
         <p id="frase" class="sus-info" aria-live="off"></p>
         <div class="acciones-sim">
             <button type="button" id="sw-recuento" class="interruptor solo-ajustar" role="switch" aria-checked="true"><span class="pista-sw" aria-hidden="true"></span><span class="solo-ancho">Recuento a la vista</span><span class="solo-movil">Recuento</span></button>
@@ -129,8 +130,8 @@
                 </div>
                 <div id="mandos-tira-pista" class="mandos-lienzo mandos-tira solo-ajustar">
                     <button type="button" id="btn-pista" class="boton-suelto" aria-keyshortcuts="P"><span aria-hidden="true">💡</span> Una pista</button>
-                    <button type="button" id="btn-todo1" class="boton-suelto" aria-keyshortcuts="R"><span aria-hidden="true">↺</span> Todo a 1</button>
                 </div>
+                <button type="button" id="btn-todo1" class="boton-suelto boton-todo1 solo-ajustar" aria-keyshortcuts="R" title="Vuelve a poner todos los coeficientes a 1"><span aria-hidden="true">↺</span> Todo a 1</button>
                 <button type="button" id="btn-comprobar" class="boton-suelto boton-cyan boton-comprobar solo-ajustar" hidden><span aria-hidden="true">✓</span> Comprobar</button>
                 <!-- Matraz: cantidades, reaccionar y reiniciar (Proust y limitante) -->
                 <div id="mandos-matraz" class="mandos-lienzo mandos-matraz solo-reactor">
