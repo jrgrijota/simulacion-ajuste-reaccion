@@ -148,6 +148,7 @@ function formula(x, y, f, fs, col, o = {}) {
 const _SPR = new Map();
 function borrarSprites() { _SPR.clear(); }
 function sprite(e, R) {
+    R = Math.max(1.5, R);   // un átomo nunca se dibuja con radio nulo o negativo
     const key = e + '|' + (Math.round(R * 4) / 4) + '|' + (THEME.fun ? 1 : 0);
     let s = _SPR.get(key);
     if (s) return s;
@@ -168,7 +169,7 @@ function sprite(e, R) {
         const gr = ctx.createRadialGradient(c + R * 0.5, c + R * 0.62, 0, c + R * 0.5, c + R * 0.62, R * 0.9);
         gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = gr; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
-        ctx.lineWidth = Math.max(1.2, R * 0.16); ctx.strokeStyle = 'rgba(3,12,22,.22)'; ctx.beginPath(); ctx.arc(c, c, R - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+        if (R > 3) { ctx.lineWidth = Math.max(1.2, R * 0.16); ctx.strokeStyle = 'rgba(3,12,22,.22)'; ctx.beginPath(); ctx.arc(c, c, R - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
         ctx.lineWidth = R > 9 ? 2.2 : 1.5; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.stroke();
         if (R >= 10.5) T(c, c + R * 0.34, e, { fs: Math.round(R * (e.length > 1 ? 0.8 : 0.95)), w: 700, a: 'middle', c: v.t, fija: true });

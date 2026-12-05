@@ -74,7 +74,7 @@ function retMovil() {
     }
     const MAT = { x: 0, y: 0, w: 370, h: 490, cx: 185, yb: 260, k: 0.8, movil: true };
     const MOD = { cx: 185, cy: 666, r: 150, yRot: 832, wRot: 330 };
-    const PAN = { x: 0, y: 920, w: 370, h: S.modo === 'proust' ? 420 : 470 };
+    const PAN = { x: 0, y: 920, w: 370, h: S.modo === 'proust' ? 420 : 500 };
     const TIRA = { x: 0, y: PAN.y + PAN.h + 12, w: 370, h: S.modo === 'proust' ? 292 : 250 };
     return { W: 370, H: TIRA.y + TIRA.h + 8, movil: true, MAT, MOD, PAN, TIRA };
 }
@@ -761,7 +761,9 @@ function dibujarPanelLimitante(am) {
     if (S.yRend !== yR) { S.yRend = yR; colocarMandos(); }
     y = yR + (m ? 64 : 62);
     const ext = extentObj(), extM = extentMax(), prod = (k) => rx.p.map(([f, nu]) => nu * k + ' ' + fU(f)).join(' + ');
-    T(px, y, i18n.t('Teórico: {t} · real: {r}', { t: prod(extM), r: hecho ? prod(ext) : '?' }), { fs: m ? 14 : 16, w: 600, c: THEME.text, sys: true });
+    const tTeo = i18n.t('Teórico: {t} · real: {r}', { t: prod(extM), r: hecho ? prod(ext) : '?' }), fsTeo = m ? 14 : 16;
+    if (anchoT(tTeo, { fs: fsTeo, w: 600, sys: true }) <= an - 14) T(px, y, tTeo, { fs: fsTeo, w: 600, c: THEME.text, sys: true });
+    else { T(px, y, i18n.t('Teórico: {t}', { t: prod(extM) }), { fs: fsTeo, w: 600, c: THEME.text, sys: true }); T(px, y + 21, i18n.t('Real: {r}', { r: hecho ? prod(ext) : '?' }), { fs: fsTeo, w: 600, c: THEME.text, sys: true }); y += 21; }
     const total = rx.r.reduce((a, [f], i) => a + Rc.n0[i] * molarMass(f), 0);
     T(px, y + (m ? 24 : 26), i18n.t('Masa total: {m} antes y después', { m: n2(total) + ' ' + uMasa() }), { fs: m ? 14 : 16, w: 600, c: OSC() ? CO.OK : '#0a6b4c', sys: true });
     const l3 = partir(i18n.t('Lo que no reacciona no desaparece: queda en el matraz y la balanza lo sigue pesando.'), an, { fs: 15, sys: true });
@@ -783,13 +785,25 @@ function dibujarTiraAntesDespues(am) {
         const mx = Math.max(6, ...ini.map((v, j) => Math.max(v, am[j])));
         const bw = Math.min(40, (cajas - 6) / mx), gap = Math.min(6, bw * 0.15), bh = m ? Math.min(18, filaH * 0.32) : 26;
         const ox = tx + (m ? 70 : 84), ex = extension(f), sM = Math.min((bw - gap - 5) / ex.w, (bh - 5) / ex.h);
+        // muchas moléculas: una barra con el número (las cajitas serían demasiado pequeñas)
+        if (mx > 10) {
+            const wB = cajas - 40, colB = ['#7f8c9b', '#f05252', '#3a9be0', '#34c38f'][i % 4];
+            [[y + (m ? filaH * 0.38 - bh + 2 : 0), ini[i]], [y + (m ? filaH * 0.82 - bh + 2 : 36), Rc.estado !== 'quieto' ? am[i] : null]].forEach(([yy, v]) => {
+                tr(R(ox, yy, wB, bh, 7), { f: 'rgba(36,50,63,.05)', s: THEME.paperInk, sw: 1.1, dash: [3, 3], op: 0.45 });
+                if (v) tr(R(ox, yy, Math.max(10, wB * v / mx), bh, 7), { f: lin(0, yy, 0, yy + bh, [[0, mezcla(colB, '#ffffff', 0.25)], [1, colB]]), s: THEME.paperInk, sw: 1.4 });
+                T(ox + wB + 8, yy + bh * 0.78, v == null ? '?' : String(v), { fs: m ? 13 : 16, w: 700, c: THEME.paperInk, sys: true });
+            });
+            if (!m && i < n - 1) forma(`M${x + colW - 14} ${G.y + 44}V${G.y + 108}`, { s: THEME.paperGrid, sw: 2 });
+            return;
+        }
         for (let k = 0; k < mx; k++) {
             const bx = ox + k * bw;
             [[y + (m ? filaH * 0.38 - bh + 2 : 0), k < ini[i]], [y + (m ? filaH * 0.82 - bh + 2 : 36), k < am[i] && Rc.estado !== 'quieto']].forEach(([yy, on]) => {
                 const rr2 = Math.min(7, bw / 4);
                 if (on) {
                     tr(R(bx, yy, bw - gap, bh, rr2), { f: lin(0, yy, 0, yy + bh, [[0, '#17324d'], [1, '#0d2238']]), s: THEME.paperInk, sw: 1.4 });
-                    molecula(f, bx + (bw - gap) / 2 - ex.cx * sM, yy + bh / 2 - ex.cy * sM, sM);
+                    if (sM >= 2.5) molecula(f, bx + (bw - gap) / 2 - ex.cx * sM, yy + bh / 2 - ex.cy * sM, sM);
+                    else tr(R(bx + 2, yy + 2, bw - gap - 4, bh - 4, Math.max(1, rr2 - 2)), { f: EC[SPECIES[f][0][0]] ? mezcla(EC[SPECIES[f][0][0]].c, '#17324d', 0.25) : '#8fa9be' });
                 } else tr(R(bx, yy, bw - gap, bh, rr2), { f: 'rgba(36,50,63,.05)', s: THEME.paperInk, sw: 1.1, dash: [3, 3], op: 0.4 });
             });
         }
@@ -938,6 +952,10 @@ function setup() {
 }
 let temaAntes = '';
 function draw() {
+    // un fallo en un fotograma no debe parar la escena: se anota una vez y se sigue dibujando
+    try { dibujarFotograma(); } catch (e) { if (!S._errorVisto) { S._errorVisto = true; console.error(e); } }
+}
+function dibujarFotograma() {
     actualizarTema(TEMA_PROPIO);
     const t = temaActual(); if (t !== temaAntes) { temaAntes = t; borrarSprites(); }
     vigilarRendimiento();
