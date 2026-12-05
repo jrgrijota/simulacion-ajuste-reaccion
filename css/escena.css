@@ -218,3 +218,18 @@ body:not(.theme-contrast):not(.theme-marca) .barra-sup .theme-panel { top: 50px;
     .mandos-tira .boton-suelto, .boton-comprobar, .boton-todo1 { height: calc(var(--u) * 44); }
     .mandos-matraz .boton-suelto { height: calc(var(--u) * 42); }
 }
+
+/* Pantallas medianas (tableta y portátil pequeño): nombres de modo cortos para que el título
+   no quede tapado por el carril, y la franja de mandos sigue en una sola fila */
+@media (min-width: 761px) and (max-width: 1180px) {
+    .barra-sup .modos .solo-ancho { display: none; }
+    .barra-sup .modos .solo-movil { display: inline; }
+    .interruptor .solo-ancho { display: none; }
+    .interruptor .solo-movil { display: inline; }
+    body.modo-ajustar .selector-reaccion { min-width: 210px; flex: 0 1 250px; }
+    .acciones-ajuste { gap: 8px; margin-left: 4px; padding-left: 10px; }
+    .acciones-ajuste .boton-suelto { padding: 0 12px; }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+    .acciones-ajuste .boton-suelto .txt-lento, #btn-pista .txt-pista { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

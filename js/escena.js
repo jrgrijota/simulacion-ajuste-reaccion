@@ -50,6 +50,7 @@ function calcularEscena() {
     ESC_MOVIL = movil;
     const antesH = CV_H, antesW = CV_W;
     LAY = movil ? retMovil() : retEscritorio();
+    S._eqK = undefined;   // la ecuación vuelve a medirse (estrecha o no) en el siguiente fotograma
     CV_W = LAY.W; CV_H = LAY.H;
     colocarMandos();
     return cambia || antesH !== CV_H || antesW !== CV_W;
@@ -167,12 +168,15 @@ function textoPista() {
     if (e !== 'O' && unb.includes('O') && occ('O', rx.r) + occ('O', rx.p) > 2) t += ' ' + i18n.t('Deja el O para el final: está en {n} sustancias.', { n: occ('O', rx.r) + occ('O', rx.p) });
     return t;
 }
+// Lector de pantalla: título y frase, sin claves internas (anunciar lee «tag. txt»).
+// Se vacía el último anuncio para que una pista repetida también se lea.
+function decir(titulo, txt) { ultimoAnuncio = ''; anunciar({ tag: titulo, txt }); }
 function pedirPista() {
     if (!S.recuento && !S.revelado) { S.pista = { txt: i18n.t('Con el recuento oculto no hay pistas: pulsa «Comprobar» o enciende «Recuento a la vista».'), t0: millis() }; return; }
     S.pista = { txt: textoPista(), t0: millis() };
     S.pistaUsada = true; S.sinPista = false;
     $('btn-pista').disabled = true; $('btn-pista').title = i18n.t('Cambia algo y te doy otra');
-    anunciar({ tag: 'pista-' + Date.now(), txt: S.pista.txt });
+    decir(i18n.t('Pista'), S.pista.txt);
 }
 // Candado: la sustancia que saldría al tocar un subíndice
 function tocarSubindice(i) {
@@ -182,7 +186,7 @@ function tocarSubindice(i) {
     const conocida = cand.find(c => OTRA_SUSTANCIA[c]);
     const a = conocida || cand[cand.length - 1];
     S.bocadillo = { i, de: f, a, nombre: conocida ? i18n.t(OTRA_SUSTANCIA[a]) : null, t0: millis() };
-    anunciar({ tag: 'sub-' + Date.now(), txt: (S.bocadillo.nombre ? i18n.t('Eso ya es {n}: otra sustancia.', { n: S.bocadillo.nombre }) : i18n.t('Esa sustancia no existe.')) + ' ' + i18n.t('Para ajustar, cambia solo el coeficiente.') });
+    decir(i18n.t('Subíndices bloqueados'), (S.bocadillo.nombre ? i18n.t('Eso ya es {n}: otra sustancia.', { n: S.bocadillo.nombre }) : i18n.t('Esa sustancia no existe.')) + ' ' + i18n.t('Para ajustar, cambia solo el coeficiente.'));
 }
 function comprobar() {
     S.revelado = true;
@@ -397,7 +401,7 @@ function mensajeAjuste(st) {
 function dibujarPanelAjuste(st) {
     const P0 = LAY.PAN, m = LAY.movil, e = mensajeAjuste(st), ver = contarVisible(), P_ = m ? P0 : Object.assign({}, P0, { h: P0.hC });
     const kAn = e.k.split('-')[0];
-    if (kAn !== S.tagAj) { S.tagAj = kAn; S.tagAjT0 = millis(); anunciar({ tag: e.k, txt: e.tag + '. ' + e.msg }); }
+    if (kAn !== S.tagAj) { S.tagAj = kAn; S.tagAjT0 = millis(); decir(e.tag, e.msg); }
     tarjetaE(P0.x, P0.y, P0.w, P0.h, m ? 22 : 24, THEME.panelBg);
     if (!m) dibujarTira();
     const px = P_.x + 22, xr = P_.x + P_.w - 22, an = P_.w - 44;
@@ -578,8 +582,8 @@ function moverReactor(dt) {
     const fin = Rc.vuelos.filter(v => v.t >= 1);
     fin.forEach(v => { v.destinos.forEach(pq => Rc.parts.push({ f: pq.f, x: pq.x, y: pq.y, vx: (Math.random() - 0.5) * 0.003, vy: (Math.random() - 0.5) * 0.003, rot: pq.rot, vr: (Math.random() - 0.5) * 0.02, sol: pq.sol })); Rc.hechos++; });
     if (fin.length) { Rc.vuelos = Rc.vuelos.filter(v => v.t < 1); apilarSolidos(); }
-    if ((Rc.estado === 'marcha' || Rc.estado === 'paso') && !Rc.vuelos.length) {
-        if (Rc.hechos >= extentObj()) { Rc.estado = 'hecho'; alTerminar(); actualizarUI(); }
+    if ((Rc.estado === 'marcha' || Rc.estado === 'paso' || Rc.estado === 'espera') && !Rc.vuelos.length) {
+        if (Rc.hechos >= extentObj() && Rc.inic >= extentObj()) { Rc.estado = 'hecho'; alTerminar(); actualizarUI(); }
         else if (Rc.estado === 'paso') { Rc.estado = 'espera'; actualizarUI(); }
     }
 }
@@ -604,7 +608,7 @@ function alTerminar() {
         if (!d.hechos.proust) { d.prog = d.prog || {}; if ((d.prog.proust || []).some(k => !k.startsWith(rx.id + ':'))) d.prog.proust = []; }
         avanceReto('proust', clave, 4);
     }
-    anunciar({ tag: 'fin-' + Date.now(), txt: mensajeReactor().tag + '. ' + mensajeReactor().msg });
+    { const mr = mensajeReactor(); decir(mr.tag, mr.msg); }
 }
 
 function mensajeReactor() {
@@ -703,7 +707,7 @@ function dibujarReactor() {
             else { const fL = L === 0 ? A : B, fO = L === 0 ? B : A, nL = Rc.n0[L], nO = Rc.n0[1 - L];
                 tit = i18n.t('¡SE AGOTÓ EL {f}!', { f: fL }); sub = nL > nO ? i18n.t('y eso que había más {a} que {b}', { a: fL, b: fO }) : nL === nO ? i18n.t('y eso que había lo mismo de los dos') : i18n.t('es el reactivo limitante'); }
         } else {
-            if (millis() - S.selloR.t0 > 5000) { S.selloR = null; return; }
+            if (millis() - S.selloR.t0 > 5000) { S.selloR = null; if (S.zoom) dibujarGraficaAmpliada(); return; }
             const [fp] = rx.p[0], comp = composition(fp), ratio = comp[rx.y] * ELEMENTS[rx.y].mass / (comp[rx.x] * ELEMENTS[rx.x].mass);
             tit = i18n.t('¡SIEMPRE {r}!', { r: n2(ratio) }); sub = i18n.t('{n} experimentos, una sola recta', { n: S.selloR.dist });
         }
@@ -1039,8 +1043,16 @@ function actualizarFichas() {
 function cambiarModo(m) {
     if (m === S.modo) return;
     S.modo = m; S.zoom = false; S.anim = null; S.yRend = null;
-    if (esReactor()) nuevoReactor();
-    else { S.coefs = especies().map(() => 1); S._lado = null; crearFichas(); }
+    if (esReactor()) {
+        // el máximo de cada deslizador depende de la reacción: se fija antes de llenar el matraz
+        reaccion().r.forEach(([, nu], i) => { const sl = $('sl-r' + (i + 1)); sl.max = Math.min(12, Math.floor(24 / nu)); if (+sl.value > +sl.max) sl.value = sl.max; });
+        nuevoReactor();
+    } else {
+        S.coefs = especies().map(() => 1); S._lado = null; S.selloAj = null; S.incl = null;
+        S.revelado = false; S.pista = null; S.bocadillo = null;
+        $('btn-pista').disabled = false; $('btn-pista').title = '';
+        crearFichas();
+    }
     rehacerComposicion();
     actualizarUI(); colocarSello();
 }
@@ -1091,7 +1103,7 @@ function iniciarEventos() {
     $('btn-r-sig').addEventListener('click', () => vecinaReaccion(1));
     const pe = iniciarPopover('btn-elegir', 'panel-elegir');
     $('btn-elegir').addEventListener('click', () => { pintarListaReacciones(); if (!$('panel-elegir').hidden) { const a = $('panel-elegir').querySelector('.tarjeta-r.activa'); if (a) { a.scrollIntoView({ block: 'nearest' }); a.focus({ preventScroll: true }); } } });
-    $('sw-recuento').addEventListener('click', () => { S.recuento = !S.recuento; S.revelado = false; S.pista = null; S.anim = null; actualizarUI(); });
+    $('sw-recuento').addEventListener('click', () => { S.recuento = !S.recuento; S.revelado = false; S.pista = null; S.anim = null; $('btn-pista').disabled = false; $('btn-pista').title = ''; actualizarUI(); });
     $('btn-comprobar').addEventListener('click', comprobar);
     // el cartel de los subíndices se cierra al tocar fuera o con Escape
     document.addEventListener('pointerdown', (e) => { if (S.bocadillo && !(e.target.closest && e.target.closest('.ficha-sub'))) S.bocadillo = null; });
@@ -1144,7 +1156,7 @@ function iniciarEventos() {
     });
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { fitCanvas(); colocarSello(); }); document.querySelectorAll('.barra-sup, .barra-sus').forEach(n => ro.observe(n)); }
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) $('check-pantalla').checked = false; setTimeout(() => { fitCanvas(); colocarSello(); }, 100); });
-    document.querySelectorAll('.theme-opt').forEach(bt => bt.addEventListener('click', () => { try { localStorage.setItem('sim-ajuste-tema', bt.dataset.theme); } catch (e) { /* nada */ } }));
+    document.querySelectorAll('.theme-opt').forEach(bt => bt.addEventListener('click', () => { if (S.temaDeUrl) return; try { localStorage.setItem('sim-ajuste-tema', bt.dataset.theme); } catch (e) { /* nada */ } }));
     const t = temaActual(), clave = { pizarra: 'dark', dia: 'light', marca: 'marca', contraste: 'contrast' }[t];
     document.querySelectorAll('.theme-opt').forEach(bt => bt.classList.toggle('active', bt.dataset.theme === clave));
     crearFichas();
@@ -1179,7 +1191,7 @@ function aplicarUrl() {
     const si = (v) => ['1', 'si', 'sí', 'true'].includes(v);
     let modo = null, reac = null, coef = null, r1 = null, r2 = null, rend = null, paso = false, retos = false;
     aplicarParametrosUrl({
-        tema:        (v) => { const k = { simulaciencia: 'marca', marca: 'marca', claro: 'light', oscuro: 'dark', contraste: 'contrast' }[v]; const b = k && document.querySelector(`.theme-opt[data-theme="${k}"]`); if (b) b.click(); },
+        tema:        (v) => { const k = { simulaciencia: 'marca', marca: 'marca', claro: 'light', oscuro: 'dark', contraste: 'contrast' }[v]; const b = k && document.querySelector(`.theme-opt[data-theme="${k}"]`); if (b) { S.temaDeUrl = true; b.click(); S.temaDeUrl = false; } },
         modo:        (v) => { modo = { ajuste: 'ajustar', ajustar: 'ajustar', lavoisier: 'ajustar', balance: 'ajustar', proust: 'proust', limitante: 'limitante', limit: 'limitante' }[v] || null; },
         reaccion:    (v) => { reac = v; },
         escala:      (v) => { S.mol = v === 'mol'; },

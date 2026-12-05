@@ -25,7 +25,7 @@
 </head>
 <body class="modo-ajustar">
     <!-- Tema guardado, antes de pintar: Pizarra (oscuro) por defecto; ?tema=simulaciencia|claro|oscuro|contraste manda -->
-    <script>(function(){var t=null;try{t=localStorage.getItem('sim-ajuste-tema');}catch(e){}var q={simulaciencia:'marca',marca:'marca',claro:'light',contraste:'contrast',oscuro:'dark'}[new URLSearchParams(location.search).get('tema')];if(q)t=q;var c=document.body.classList;if(t==='marca')c.add('theme-light','theme-marca');else if(t==='light'||t==='contrast')c.add('theme-'+t);})();</script>
+    <script>(function(){var t=null;try{t=localStorage.getItem('sim-ajuste-tema')||localStorage.getItem('sim-ui-theme-ar');}catch(e){}var q={simulaciencia:'marca',marca:'marca',claro:'light',contraste:'contrast',oscuro:'dark'}[new URLSearchParams(location.search).get('tema')];if(q)t=q;var c=document.body.classList;if(t==='marca')c.add('theme-light','theme-marca');else if(t==='light'||t==='contrast')c.add('theme-'+t);})();</script>
 
     <!-- ── CABECERA COMÚN ─────────────────────────────────────── -->
     <header class="barra-sup">
@@ -129,7 +129,7 @@
                     <button type="button" id="btn-lento" class="boton-suelto boton-lento" aria-pressed="false" title="La reacción avanza cuando pulsas «Paso ▶»"><span aria-hidden="true">🐢</span> <span class="txt-lento">Paso a paso</span></button>
                 </div>
                 <div id="mandos-tira-pista" class="mandos-lienzo mandos-tira solo-ajustar">
-                    <button type="button" id="btn-pista" class="boton-suelto" aria-keyshortcuts="P"><span aria-hidden="true">💡</span> Una pista</button>
+                    <button type="button" id="btn-pista" class="boton-suelto" aria-keyshortcuts="P"><span aria-hidden="true">💡</span> <span class="txt-pista">Una pista</span></button>
                 </div>
                 <button type="button" id="btn-todo1" class="boton-suelto boton-todo1 solo-ajustar" aria-keyshortcuts="R" title="Vuelve a poner todos los coeficientes a 1"><span aria-hidden="true">↺</span> Todo a 1</button>
                 <button type="button" id="btn-comprobar" class="boton-suelto boton-cyan boton-comprobar solo-ajustar" hidden><span aria-hidden="true">✓</span> Comprobar</button>
