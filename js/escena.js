@@ -324,7 +324,7 @@ function dibujarAjustar() {
                 if (partidos.has(mi + ':' + i)) return;
                 const sobra = p > 2.4 && pares.sobran.some(q => q.mi === mi && q.i === i);
                 if (sobra) forma(E(x, y, ELEMENTS[e].r * D.s + 7, ELEMENTS[e].r * D.s + 7), { s: CO.ERR, sw: 2.2, dash: [5, 4] });
-                atomo(e, x + tiembla, y - tiembla * 0.6, ELEMENTS[e].r * D.s);
+                atomo(e, x + tiembla, y - tiembla * 0.6, ELEMENTS[e].r * D.s, { letra: conLetra(D.s) });
             });
         });
     };
@@ -338,7 +338,7 @@ function dibujarAjustar() {
             const falta = p > 2.6 && pares.faltan.some(q => q.mi === mi);
             atomosDe(mo.f, cx + mo.x, cy + mo.y, D.s).forEach(([e, x, y, i]) => {
                 if (huecos.includes(i)) forma(E(x, y, ELEMENTS[e].r * D.s, ELEMENTS[e].r * D.s), { f: EC[e].c, fo: 0.1, s: falta && pares.faltan.some(q => q.mi === mi && q.i === i) ? CO.ERR : EC[e].c, sw: 2, dash: [4, 4], op: 0.85 });
-                else atomo(e, x, y, ELEMENTS[e].r * D.s);
+                else atomo(e, x, y, ELEMENTS[e].r * D.s, { letra: conLetra(D.s) });
             });
         });
     };
@@ -357,7 +357,7 @@ function dibujarAjustar() {
             const Rr = ELEMENTS[q.e].r * D.s, [bx, by] = pos(t);
             if (!MOV_REDUCIDO) [0.09, 0.06, 0.03].forEach((d, j) => { const [ex, ey] = pos(t - d); circ_(ex, ey, Rr * (0.55 + j * 0.15), { f: EC[q.e].c, op: 0.1 + j * 0.07 }); });
             if (S.lento) circ_(bx, by, Rr + 10, { f: 'g:brillo' });
-            atomo(q.e, bx, by, Rr);
+            atomo(q.e, bx, by, Rr, { letra: conLetra(D.s) });
         });
     }
     dibujarPanelAjuste(st);
@@ -427,7 +427,7 @@ function dibujarPanelAjuste(st) {
     const y0 = y;
     st.els.forEach(el => {
         const a = st.R[el] || 0, b = st.P[el] || 0, ok = a === b, c = ok ? CO.OK : CO.ERR, yc = y + fila / 2;
-        atomo(el, px + 14, yc, m ? 12 : 14);
+        atomo(el, px + 14, yc, m ? 12 : 14, { letra: true });
         T(px + (m ? 34 : 38), yc + 7, el, { fs: 19, w: 700, c: THEME.text });
         if (ver) {
             const wa = Math.min(max, a * esc), wb = Math.min(max, b * esc), hb = Math.min(22, fila - 12);
@@ -683,7 +683,7 @@ function dibujarReactor() {
                 const x1 = MO.cx + pq.x1 * r, y1 = MO.cy + pq.y1 * r, x2 = MO.cx + pq.x2 * r, y2 = MO.cy + pq.y2 * r;
                 const sep = Math.sin(Math.PI * t) * 0.18, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t - sep * r * 0.25;
                 if (S.lentoR) circ_(x, y, ELEMENTS[pq.e].r * s + 8, { f: 'g:brillo' });
-                atomo(pq.e, x, y, ELEMENTS[pq.e].r * s);
+                atomo(pq.e, x, y, ELEMENTS[pq.e].r * s, { letra: conLetra(s) });
             });
         });
     });

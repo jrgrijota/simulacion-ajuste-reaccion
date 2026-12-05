@@ -147,9 +147,9 @@ function formula(x, y, f, fs, col, o = {}) {
 // Cada átomo se pinta una vez en un lienzo pequeño (degradado, contorno y símbolo) y se copia.
 const _SPR = new Map();
 function borrarSprites() { _SPR.clear(); }
-function sprite(e, R) {
+function sprite(e, R, letra) {
     R = Math.max(1.5, R);   // un átomo nunca se dibuja con radio nulo o negativo
-    const key = e + '|' + (Math.round(R * 4) / 4) + '|' + (THEME.fun ? 1 : 0);
+    const key = e + '|' + (Math.round(R * 4) / 4) + '|' + (THEME.fun ? 1 : 0) + '|' + (letra ? 1 : 0);
     let s = _SPR.get(key);
     if (s) return s;
     const k = 3, pad = 5, size = Math.ceil((R + pad) * 2);
@@ -172,7 +172,7 @@ function sprite(e, R) {
         if (R > 3) { ctx.lineWidth = Math.max(1.2, R * 0.16); ctx.strokeStyle = 'rgba(3,12,22,.22)'; ctx.beginPath(); ctx.arc(c, c, R - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
         ctx.lineWidth = R > 9 ? 2.2 : 1.5; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.stroke();
-        if (R >= 10.5) T(c, c + R * 0.34, e, { fs: Math.round(R * (e.length > 1 ? 0.8 : 0.95)), w: 700, a: 'middle', c: v.t, fija: true });
+        if (letra) T(c, c + R * 0.34, e, { fs: Math.round(R * (e.length > 1 ? 0.8 : 0.95)), w: 700, a: 'middle', c: v.t, fija: true });
         // brillo especular
         ctx.save(); ctx.translate(c - R * 0.42, c - R * 0.5); ctx.rotate(-0.7);
         ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.beginPath(); ctx.ellipse(0, 0, R * 0.3, R * 0.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -185,9 +185,12 @@ function sprite(e, R) {
 function atomo(e, x, y, R, o = {}) {
     if (o.hueco) { forma(E(x, y, R, R), { f: (EC[e] || EC.C).c, fo: 0.12, s: o.col || (EC[e] || EC.C).c, sw: 2, dash: [4, 4], op: 0.85 }); return; }
     if (o.fantasma) { forma(E(x, y, R, R), { f: '#8fb3d1', fo: 0.1, s: '#8fb3d1', sw: 1.2, so: 0.35 }); return; }
-    const s = sprite(e, R);
+    const s = sprite(e, R, o.letra != null ? o.letra : R >= 10.5);
     cx2().drawImage(s.cv, x - s.o, y - s.o, s.size, s.size);
 }
+// Símbolo dentro del átomo: todos o ninguno en cada vista. Se decide con la escala, de modo que
+// el átomo más pequeño (H) aún lo lleve legible; si no cabe en el H, no se pone en ninguno.
+const conLetra = (s) => ELEMENTS.H.r * s >= 8.5;
 // Posiciones de los átomos de una plantilla: [[e, x, y, i], …]
 function atomosDe(f, cx, cy, s, rot = 0, sep = 1) {
     const c = Math.cos(rot), sn = Math.sin(rot);
@@ -210,7 +213,7 @@ function molecula(f, cx, cy, s, o = {}) {
     }
     if (o.soloEnlaces) return;
     a.slice().sort((p, q) => (p[0] === 'H') - (q[0] === 'H')).forEach(([e, x, y, i]) =>
-        atomo(e, x, y, ELEMENTS[e].r * s, { hueco: o.hueco || (o.huecos && o.huecos.includes(i)) }));
+        atomo(e, x, y, ELEMENTS[e].r * s, { hueco: o.hueco || (o.huecos && o.huecos.includes(i)), letra: conLetra(s) }));
 }
 // Medida de una plantilla en unidades de enlace (con el radio de los átomos)
 const _EXT = {};
