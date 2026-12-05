@@ -1,4 +1,4 @@
-// ─── Datos químicos ─────────────────────────────────────────────────────────
+// ─── Datos químicos (de js/chem.js de la versión anterior; mismas masas y coeficientes) ───
 // Elementos, plantillas de las partículas (posición de cada átomo en unidades de
 // «enlace») y reacciones de cada modo. Todo lo demás se calcula a partir de aquí.
 
@@ -66,8 +66,8 @@ const BALANCE_REACTIONS = [
   { id: "amoniaco",   group: "Sencillas",     name: "Síntesis del amoniaco",    r: ["N2", "H2"],    p: ["NH3"],        sol: [1, 3, 2] },
   { id: "mgo",        group: "Sencillas",     name: "Oxidación del magnesio",   r: ["Mg", "O2"],    p: ["MgO"],        sol: [2, 1, 2] },
   { id: "nacl",       group: "Sencillas",     name: "Formación de sal común",   r: ["Na", "Cl2"],   p: ["NaCl"],       sol: [2, 1, 2] },
-  { id: "caco3",      group: "Sencillas",     name: "Descomposición de la caliza", r: ["CaCO3"],    p: ["CaO", "CO2"], sol: [1, 1, 1] },
-  { id: "h2o2",       group: "Sencillas",     name: "Descomposición del agua oxigenada", r: ["H2O2"], p: ["H2O", "O2"], sol: [2, 2, 1] },
+  { id: "caco3",      group: "Sencillas",     name: "Descomposición del carbonato de calcio (caliza)", r: ["CaCO3"],    p: ["CaO", "CO2"], sol: [1, 1, 1] },
+  { id: "h2o2",       group: "Sencillas",     name: "Descomposición del peróxido de hidrógeno", r: ["H2O2"], p: ["H2O", "O2"], sol: [2, 2, 1] },
   { id: "no2",        group: "Sencillas",     name: "Dióxido de nitrógeno",     r: ["N2", "O2"],    p: ["NO2"],        sol: [1, 2, 2] },
   { id: "metano",     group: "Combustiones",  name: "Combustión del metano",    r: ["CH4", "O2"],   p: ["CO2", "H2O"], sol: [1, 2, 1, 2] },
   { id: "propano",    group: "Combustiones",  name: "Combustión del propano",   r: ["C3H8", "O2"],  p: ["CO2", "H2O"], sol: [1, 5, 3, 4] },
@@ -83,11 +83,11 @@ const BALANCE_REACTIONS = [
 // x, y: elementos que se comparan en la ley de Proust (masa de y / masa de x).
 const PROUST_REACTIONS = [
   { id: "agua",  name: "Agua (H₂O)",              r: [["H2", 2], ["O2", 1]],  p: [["H2O", 2]],  x: "H",  y: "O" },
-  { id: "h2o2",  name: "Agua oxigenada (H₂O₂)",   r: [["H2", 1], ["O2", 1]],  p: [["H2O2", 1]], x: "H",  y: "O" },
+  { id: "h2o2",  name: "Peróxido de hidrógeno (H₂O₂)",   r: [["H2", 1], ["O2", 1]],  p: [["H2O2", 1]], x: "H",  y: "O" },
   { id: "co2",   name: "Dióxido de carbono (CO₂)", r: [["C", 1], ["O2", 1]],   p: [["CO2", 1]],  x: "C",  y: "O" },
   { id: "co",    name: "Monóxido de carbono (CO)", r: [["C", 2], ["O2", 1]],   p: [["CO", 2]],   x: "C",  y: "O" },
   { id: "amoniaco", name: "Amoniaco (NH₃)",       r: [["N2", 1], ["H2", 3]],  p: [["NH3", 2]],  x: "H",  y: "N" },
-  { id: "fes",   name: "Sulfuro de hierro (FeS)", r: [["Fe", 1], ["S", 1]],   p: [["FeS", 1]],  x: "S",  y: "Fe" },
+  { id: "fes",   name: "Sulfuro de hierro(II) (FeS)", r: [["Fe", 1], ["S", 1]],   p: [["FeS", 1]],  x: "S",  y: "Fe" },
   { id: "mgo",   name: "Óxido de magnesio (MgO)", r: [["Mg", 2], ["O2", 1]],  p: [["MgO", 2]],  x: "O",  y: "Mg" },
 ];
 
@@ -96,7 +96,7 @@ const LIMIT_REACTIONS = [
   { id: "amoniaco", name: "Síntesis del amoniaco",   r: [["N2", 1], ["H2", 3]],   p: [["NH3", 2]] },
   { id: "hcl",      name: "Cloruro de hidrógeno",    r: [["H2", 1], ["Cl2", 1]],  p: [["HCl", 2]] },
   { id: "mgo",      name: "Oxidación del magnesio",  r: [["Mg", 2], ["O2", 1]],   p: [["MgO", 2]] },
-  { id: "fes",      name: "Sulfuro de hierro",       r: [["Fe", 1], ["S", 1]],    p: [["FeS", 1]] },
+  { id: "fes",      name: "Sulfuro de hierro(II)",       r: [["Fe", 1], ["S", 1]],    p: [["FeS", 1]] },
   { id: "metano",   name: "Combustión del metano",   r: [["CH4", 1], ["O2", 2]],  p: [["CO2", 1], ["H2O", 2]] },
   { id: "propano",  name: "Combustión del propano",  r: [["C3H8", 1], ["O2", 5]], p: [["CO2", 3], ["H2O", 4]] },
 ];
@@ -166,3 +166,33 @@ function speciesExtent(f) {
   }
   return { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, r: Math.hypot(x1 - x0, y1 - y0) / 2 };
 }
+
+// ─── Añadido para la escena ─────────────────────────────────────────────────
+// Coeficiente máximo de cada sustancia en «Ajustar»
+const MAX_COEF = 9;
+// Nombre de cada sustancia (bajo su fórmula en la ecuación). Formulación IUPAC 2005.
+const NOMBRE_SUST = {
+  H2: "hidrógeno", O2: "oxígeno", N2: "nitrógeno", Cl2: "cloro", C: "carbono", S: "azufre",
+  Na: "sodio", Mg: "magnesio", Al: "aluminio", Fe: "hierro",
+  H2O: "agua", H2O2: "peróxido de hidrógeno", NH3: "amoniaco", HCl: "cloruro de hidrógeno",
+  CO: "monóxido de carbono", CO2: "dióxido de carbono", NO: "monóxido de nitrógeno", NO2: "dióxido de nitrógeno",
+  CH4: "metano", C2H6: "etano", C3H8: "propano",
+  NaCl: "cloruro de sodio", MgO: "óxido de magnesio", FeS: "sulfuro de hierro(II)", CaO: "óxido de calcio",
+  KCl: "cloruro de potasio", Fe2O3: "óxido de hierro(III)", Al2O3: "óxido de aluminio",
+  CaCO3: "carbonato de calcio", KClO3: "clorato de potasio",
+};
+// Sustancias iónicas: se dibujan como una unidad fórmula, pero en realidad forman una red.
+const IONICAS = ["NaCl", "MgO", "FeS", "CaO", "KCl", "Fe2O3", "Al2O3", "CaCO3", "KClO3"];
+// Sólidos (metales, C, S y sustancias iónicas): en el matraz van al fondo, como polvo.
+const SOLIDOS = IONICAS.concat(["C", "S", "Na", "Mg", "Al", "Fe"]);
+// Qué sustancia sale si se toca un subíndice (se le suma 1). Si no está, «no existe».
+const OTRA_SUSTANCIA = {
+  H2O2: "peróxido de hidrógeno (agua oxigenada)", H3O: null, O3: "ozono", H3: null,
+  CO3: null, NO3: null, N2O: "monóxido de dinitrógeno", NO2: "dióxido de nitrógeno", NO3x: null,
+  Cl3: null, N3: null, H2O3: null, CH5: null, C2H7: null, C3H9: null, C4H8: "buteno",
+  C3H8: "propano", C2H6: "etano", Fe3O3: null, Fe2O4: null, Al3O3: null, Al2O4: null,
+  CaCO4: null, Ca2CO3: null, KClO4: "perclorato de potasio", MgO2: "peróxido de magnesio",
+  Na2O2: "peróxido de sodio", H2S: "sulfuro de hidrógeno", CO2: "dióxido de carbono",
+  NH4: null, N2H3: null, HCl2: null, H2Cl: null, NaCl2: null, KCl2: null, CaO2: "peróxido de calcio",
+  FeS2: "disulfuro de hierro (pirita)", Fe2S: null,
+};
