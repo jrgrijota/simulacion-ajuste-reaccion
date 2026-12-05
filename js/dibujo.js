@@ -60,6 +60,23 @@ function partir(txt, w, o) {
     return out;
 }
 
+// Trazos con degradados propios (más ricos que los de GR): tr(d, { f, s, sw, op, dash })
+function mezcla(a, b, t) {
+    const h = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = h(a), B = h(b);
+    return hex(A.map((v, i) => v + (B[i] - v) * t));
+}
+function lin(x1, y1, x2, y2, st) { const g = cx2().createLinearGradient(x1, y1, x2, y2); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+function rad(x, y, r0, r1, st) { const g = cx2().createRadialGradient(x, y, r0, x, y, r1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+function tr(d, o) {
+    const ctx = cx2(), p = new Path2D(d); ctx.save();
+    if (o.op != null) ctx.globalAlpha *= o.op;
+    if (o.f) { ctx.fillStyle = o.f; ctx.fill(p); }
+    if (o.s) { ctx.strokeStyle = o.s; ctx.lineWidth = o.sw || 1; ctx.lineJoin = o.lj || 'round'; ctx.lineCap = o.lc || 'round'; if (o.dash) ctx.setLineDash(o.dash); ctx.stroke(p); }
+    ctx.restore();
+}
+const LATON = (x1, y1, x2, y2) => lin(x1, y1, x2, y2, [[0, '#fff1c4'], [0.3, '#f0c463'], [0.6, '#c58f2c'], [1, '#7a5212']]);
+const ACERO_H = (x1, x2) => lin(x1, 0, x2, 0, [[0, '#1e3346'], [0.22, '#7f9bb2'], [0.42, '#e6eff6'], [0.62, '#8aa5ba'], [1, '#22384b']]);
+
 // ═════════ PIEZAS DEL BOCETO ═════════
 function tarjetaE(x, y, w, h, r = 24, fill) {
     if (sombra()) forma(R(x + 4, y + 5, w, h, r), { f: INK, op: 0.55 });
@@ -140,12 +157,24 @@ function sprite(e, R) {
     const antes = CTX_FUERA; CTX_FUERA = ctx;
     try {
         const c = R + pad - 1.5, v = EC[e] || EC.C;
-        circ_(c + 1.5, c + 2.5, R, { f: INK, op: 0.45 });
-        const g = ctx.createRadialGradient(c - R * 0.28, c - R * 0.36, 0, c - R * 0.28, c - R * 0.36, R * 1.5);
-        g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.22, v.c); g.addColorStop(1, v.k);
+        // sombra blanda, esfera con luz arriba a la izquierda, penumbra y luz rebotada
+        const gs = ctx.createRadialGradient(c + 1.5, c + 2.8, R * 0.5, c + 1.5, c + 2.8, R + 3.2);
+        gs.addColorStop(0, 'rgba(3,12,22,.6)'); gs.addColorStop(1, 'rgba(3,12,22,0)');
+        ctx.fillStyle = gs; ctx.beginPath(); ctx.arc(c + 1.5, c + 2.8, R + 3.2, 0, Math.PI * 2); ctx.fill();
+        const g = ctx.createRadialGradient(c - R * 0.34, c - R * 0.4, R * 0.05, c - R * 0.1, c - R * 0.12, R * 1.25);
+        g.addColorStop(0, mezcla(v.c, '#ffffff', 0.75)); g.addColorStop(0.3, v.c); g.addColorStop(0.78, mezcla(v.c, v.k, 0.75)); g.addColorStop(1, v.k);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.fill();
-        ctx.lineWidth = R > 9 ? 2.4 : 1.6; ctx.strokeStyle = INK; ctx.stroke();
+        ctx.save(); ctx.clip();
+        const gr = ctx.createRadialGradient(c + R * 0.5, c + R * 0.62, 0, c + R * 0.5, c + R * 0.62, R * 0.9);
+        gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gr; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
+        ctx.lineWidth = Math.max(1.2, R * 0.16); ctx.strokeStyle = 'rgba(3,12,22,.22)'; ctx.beginPath(); ctx.arc(c, c, R - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        ctx.lineWidth = R > 9 ? 2.2 : 1.5; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.stroke();
         if (R >= 10.5) T(c, c + R * 0.34, e, { fs: Math.round(R * (e.length > 1 ? 0.8 : 0.95)), w: 700, a: 'middle', c: v.t, fija: true });
+        // brillo especular
+        ctx.save(); ctx.translate(c - R * 0.42, c - R * 0.5); ctx.rotate(-0.7);
+        ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.beginPath(); ctx.ellipse(0, 0, R * 0.3, R * 0.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     } finally { CTX_FUERA = antes; }
     s = { cv, size, o: R + pad - 1.5 };
     if (_SPR.size > 400) _SPR.clear();
@@ -154,7 +183,7 @@ function sprite(e, R) {
 }
 function atomo(e, x, y, R, o = {}) {
     if (o.hueco) { forma(E(x, y, R, R), { f: (EC[e] || EC.C).c, fo: 0.12, s: o.col || (EC[e] || EC.C).c, sw: 2, dash: [4, 4], op: 0.85 }); return; }
-    if (o.fantasma) { forma(E(x, y, R, R), { s: '#8fb3d1', sw: 1.4, dash: [3, 4], op: 0.55 }); return; }
+    if (o.fantasma) { forma(E(x, y, R, R), { f: '#8fb3d1', fo: 0.1, s: '#8fb3d1', sw: 1.2, so: 0.35 }); return; }
     const s = sprite(e, R);
     cx2().drawImage(s.cv, x - s.o, y - s.o, s.size, s.size);
 }
@@ -283,20 +312,45 @@ function bocadilloSubindice(b, x, y, m) {
 
 // ═════════ BALANZA DE ROBERVAL (protagonista de «Ajustar») ═════════
 // G = { x, y, w, h, cx, PV, BRZ, cw, ch, k, movil }. Los platillos siguen horizontales al inclinarse (paralelogramo).
+// Caja de vidrio: fondo oscuro, suelo con sombra, reflejos en diagonal, canto grueso y tapa.
 function cajaVidrio(cx, yb, w, h, contenido) {
-    const x = cx - w / 2, y = yb - h;
-    rect_(x, y, w, h, 10, { f: '#0c2236', fo: 0.78 });
-    recortar(R(x + 3, y + 3, w - 6, h - 6, 8), contenido);
-    rect_(x, y, w, h, 10, { f: 'g:vidrio', s: INK, sw: 7 });
-    rect_(x, y, w, h, 10, { s: '#d8efff', sw: 2.6, so: 0.85 });
-    rect_(x + 10, y + 10, 10, h - 20, 5, { f: '#fff', op: 0.18 });
-    rect_(x + 26, y + 10, 4, h - 40, 2, { f: '#fff', op: 0.12 });
+    const x = cx - w / 2, y = yb - h, ctx = cx2();
+    tr(R(x, y, w, h, 12), { f: lin(0, y, 0, yb, [[0, 'rgba(10,30,50,.86)'], [0.7, 'rgba(12,34,54,.8)'], [1, 'rgba(22,52,78,.9)']]) });
+    // suelo de la caja: una franja más clara donde se apoyan las moléculas
+    recortar(R(x + 3, y + 3, w - 6, h - 6, 9), () => {
+        tr(R(x, yb - h * 0.16, w, h * 0.16, 0), { f: lin(0, yb - h * 0.16, 0, yb, [[0, 'rgba(143,198,255,0)'], [1, 'rgba(143,198,255,.16)']]) });
+        contenido();
+        // reflejos del vidrio por delante del contenido
+        ctx.save(); ctx.globalAlpha *= 0.07; ctx.fillStyle = '#fff';
+        [[0.1, 0.1], [0.24, 0.035], [0.72, 0.06]].forEach(([p, a]) => {
+            ctx.beginPath(); ctx.moveTo(x + w * p + h * 0.42, y); ctx.lineTo(x + w * (p + a) + h * 0.42, y); ctx.lineTo(x + w * (p + a), yb); ctx.lineTo(x + w * p, yb); ctx.closePath(); ctx.fill();
+        });
+        ctx.restore();
+    });
+    // canto del vidrio: tinta, cristal y luz interior
+    tr(R(x, y, w, h, 12), { s: INK, sw: 8 });
+    tr(R(x, y, w, h, 12), { s: lin(x, y, x + w, yb, [[0, '#f2fbff'], [0.35, '#a9d3ef'], [0.7, '#7fb2d6'], [1, '#d8efff']]), sw: 3.4 });
+    tr(R(x + 4.5, y + 4.5, w - 9, h - 9, 8), { s: 'rgba(255,255,255,.22)', sw: 1 });
+    // brillo vertical del canto izquierdo y destello en la esquina
+    tr(R(x + 10, y + 12, 7, h - 24, 3.5), { f: lin(0, y, 0, yb, [[0, 'rgba(255,255,255,.34)'], [1, 'rgba(255,255,255,.06)']]) });
+    tr(`M${x + w - 30} ${y + 9}h14a6 6 0 0 1 6 6v14`, { s: 'rgba(255,255,255,.5)', sw: 2.2 });
 }
 function lectura(x, y, txt, col, fs = 22) {
     const w = ancho(txt, fs) + 34, h = fs + 18;
     if (sombra()) rect_(x - w / 2 + 2, y + 3, w, h, 10, { f: INK });
-    rect_(x - w / 2, y, w, h, 10, { f: CO.headBg, s: col || CO.headEdge, sw: 2.2 });
+    tr(R(x - w / 2, y, w, h, 10), { f: lin(0, y, 0, y + h, [[0, '#07182a'], [1, '#12304c']]), s: col || CO.headEdge, sw: 2.4 });
+    tr(R(x - w / 2 + 4, y + 4, w - 8, h - 8, 7), { s: 'rgba(255,255,255,.1)', sw: 1 });
     T(x, y + h * 0.7, txt, { fs, w: 700, a: 'middle', c: '#fff', fija: fs < 18 });
+}
+// Barra de acero entre dos puntos, con luz arriba, sombra abajo y remaches
+function barraAcero(x1, y1, x2, y2, g, remaches) {
+    const d = `M${x1} ${y1}L${x2} ${y2}`;
+    tr(d, { s: INK, sw: g + 6 });
+    tr(d, { s: '#5d7a92', sw: g });
+    tr(`M${x1} ${y1 + g * 0.26}L${x2} ${y2 + g * 0.26}`, { s: '#2f4558', sw: g * 0.34 });
+    tr(`M${x1 + 4} ${y1 - g * 0.24}L${x2 - 4} ${y2 - g * 0.24}`, { s: '#e6eff6', sw: Math.max(1.2, g * 0.2), op: 0.8 });
+    (remaches || []).forEach(t => { const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+        tr(E(x, y, g * 0.22, g * 0.22), { f: '#cfdbe6', s: INK, sw: 1.2 }); });
 }
 function dibujarBalanza(G, incl, o) {
     const m = G.movil, k = G.k, cx = G.cx, PV = G.PV, BRZ = G.BRZ;
@@ -310,36 +364,62 @@ function dibujarBalanza(G, incl, o) {
         T(G.x + 436, my + 22, i18n.t('Modelo: así imaginamos las moléculas'), { fs: 15.5, w: 700, a: 'middle', c: THEME.text });
     } else T(G.x + 18, G.y + 68, i18n.t('Modelo: así imaginamos las moléculas'), { fs: 12, w: 600, c: THEME.textDim, sys: true });
     const dy = incl * 14 * k, yL = PV + dy, yR = PV - dy, xL = cx - BRZ, xR = cx + BRZ, pie = G.y + G.h;
-    // pie y columna
-    const pb = 122 * k, pt = 96 * k, ph = 34 * k;
-    forma(`M${cx - pb} ${pie - 14}H${cx + pb}L${cx + pt} ${pie - 14 - ph}H${cx - pt}Z`, { f: 'g:madera', s: INK, sw: 4, lj: 'round', bb: [cx - pb, pie - 14 - ph, 2 * pb, ph] });
-    forma(`M${cx - pt - 14 * k} ${pie - 14 - ph + 4}H${cx + pt + 14 * k}`, { s: '#c98a5c', sw: 2, op: 0.6 });
-    rect_(cx - 16 * k, PV - 6, 32 * k, pie - 14 - ph - PV + 6, 0, { f: 'g:metalV', s: INK, sw: 3.5 });
-    // brazo inferior (guía) y brazo superior (fiel)
-    const g30 = 30 * k;
-    forma(`M${xL} ${yL + g30}L${xR} ${yR + g30}`, { s: INK, sw: 9, lc: 'round' });
-    forma(`M${xL} ${yL + g30}L${xR} ${yR + g30}`, { s: '#46627a', sw: 4, lc: 'round' });
-    forma(`M${xL} ${yL}L${xR} ${yR}`, { s: INK, sw: 16, lc: 'round' });
-    forma(`M${xL} ${yL}L${xR} ${yR}`, { s: '#5d7a92', sw: 10, lc: 'round' });
-    forma(`M${xL + 8} ${yL - 2.5}L${xR - 8} ${yR - 2.5}`, { s: '#dbe7f1', sw: 2, op: 0.7, lc: 'round' });
-    // fiel: aguja corta sobre el pivote con su escala
-    const LF = 120 * k, ang = -incl * 12 * Math.PI / 180;
-    forma(`M${cx - LF * Math.sin(0.42)} ${PV - LF * Math.cos(0.42)}A${LF} ${LF} 0 0 1 ${cx + LF * Math.sin(0.42)} ${PV - LF * Math.cos(0.42)}`, { s: CO.headEdge, sw: 2.5 });
-    for (let i = -2; i <= 2; i++) { const a = i * 0.2, r2 = i === 0 ? LF + 16 * k : LF + 10 * k;
-        forma(`M${cx + LF * Math.sin(a)} ${PV - LF * Math.cos(a)}L${cx + r2 * Math.sin(a)} ${PV - r2 * Math.cos(a)}`, { s: i === 0 ? CO.cam : CO.headEdge, sw: i === 0 ? 3.5 : 2, lc: 'round' }); }
-    const tx = cx + (LF - 8) * Math.sin(ang), ty = PV - (LF - 8) * Math.cos(ang);
-    forma(`M${cx} ${PV}L${tx} ${ty}`, { s: INK, sw: 7, lc: 'round' });
-    forma(`M${cx} ${PV}L${tx} ${ty}`, { s: Math.abs(incl) > 0.02 ? CO.ERR : CO.cam, sw: 3.5, lc: 'round' });
-    circ_(cx, PV, 13 * Math.max(k, 0.7), { f: 'g:laton', s: INK, sw: 3 });
-    circ_(cx - 4 * k, PV - 4 * k, 3.5 * k, { f: '#fff', op: 0.6 });
-    const pw = G.cw / 2 - 5, ph2 = 36 * Math.max(k, 0.6);
-    [[xL, yL], [xR, yR]].forEach(([x, y]) => {
-        rect_(x - 7, y - ph2 + 6, 14, ph2 + g30 + 2, 4, { f: 'g:metalV', s: INK, sw: 3 });
-        circ_(x, y, 7, { f: 'g:laton', s: INK, sw: 2.5 });
-        forma(`M${x - pw} ${y - ph2}h${2 * pw}l-14 10h${-2 * pw + 28}z`, { f: 'g:platillo', s: INK, sw: 3.5, lj: 'round', bb: [x - pw, y - ph2, 2 * pw, 10] });
+    const kk = Math.max(k, 0.6), base = pie - 12;
+    // ── sombra en la mesa y peana de madera (zócalo, cuerpo con veta, patas niveladoras y placa) ──
+    const pb = 150 * k, pt = 124 * k, ph = 30 * k, zh = 9 * kk, yT = base - zh - ph;
+    tr(E(cx, base + 3, pb * 1.2, 8 * kk), { f: rad(cx, base + 3, 0, pb * 1.2, [[0, 'rgba(3,12,22,.55)'], [1, 'rgba(3,12,22,0)']]) });
+    [-1, 1].forEach(sg => { const fx = cx + sg * (pb - 26 * k);
+        tr(R(fx - 9 * kk, base - 3, 18 * kk, 7 * kk, 2.5), { f: LATON(0, base - 3, 0, base + 4 * kk), s: INK, sw: 2 }); });
+    tr(R(cx - pb, base - zh, 2 * pb, zh, 3.5), { f: lin(0, base - zh, 0, base, [[0, '#74492c'], [1, '#3a2114']]), s: INK, sw: 3.2 });
+    const cuerpo = `M${cx - pb + 8 * k} ${base - zh}L${cx - pt} ${yT + 5}Q${cx - pt + 1} ${yT} ${cx - pt + 7} ${yT}H${cx + pt - 7}Q${cx + pt - 1} ${yT} ${cx + pt} ${yT + 5}L${cx + pb - 8 * k} ${base - zh}Z`;
+    tr(cuerpo, { f: lin(0, yT, 0, base - zh, [[0, '#b57a50'], [0.4, '#8f5d3b'], [1, '#5b3722']]), s: INK, sw: 3.2 });
+    recortar(cuerpo, () => {
+        for (let i = 0; i < 7; i++) { const yy = yT + 4 + i * ph / 7, a = (i % 3 - 1) * 3 * k;
+            tr(`M${cx - pb} ${yy}C${cx - pb * 0.4} ${yy + a} ${cx + pb * 0.3} ${yy - a} ${cx + pb} ${yy + a * 0.5}`, { s: i % 2 ? 'rgba(58,30,14,.4)' : 'rgba(226,170,120,.22)', sw: 1.1 }); }
+        tr(`M${cx - pt} ${yT + 2.5}H${cx + pt}`, { s: 'rgba(255,214,170,.6)', sw: 2 });
     });
-    cajaVidrio(xL, yL - ph2, G.cw, G.ch, () => o.izq(xL, yL - ph2 - G.ch / 2));
-    cajaVidrio(xR, yR - ph2, G.cw, G.ch, () => o.der(xR, yR - ph2 - G.ch / 2));
+    if (!m) { tr(R(cx + 44, yT + 9, 62, 13, 3), { f: LATON(0, yT + 9, 0, yT + 22), s: INK, sw: 1.6 });
+        tr(`M${cx + 50} ${yT + 15.5}h50`, { s: 'rgba(90,60,10,.55)', sw: 1.4, dash: [7, 3] }); }
+    // ── columna torneada con collarines de latón ──
+    const cw2 = 14 * kk, cT = PV - 2;
+    tr(R(cx - cw2, cT, 2 * cw2, yT - cT, 0), { f: ACERO_H(cx - cw2, cx + cw2), s: INK, sw: 3.2 });
+    tr(R(cx - cw2 - 9 * kk, yT - 9 * kk, 2 * cw2 + 18 * kk, 9 * kk, 3), { f: LATON(0, yT - 9 * kk, 0, yT), s: INK, sw: 2.6 });
+    tr(R(cx - cw2 - 4 * kk, yT - 15 * kk, 2 * cw2 + 8 * kk, 6 * kk, 2.5), { f: LATON(0, yT - 15 * kk, 0, yT - 9 * kk), s: INK, sw: 2.2 });
+    // ── fiel: placa esmaltada con escala y aguja ──
+    const LF = 120 * k, A0 = 0.3, r1 = LF - 22 * k, r2 = LF + 20 * k, ang = -incl * 12 * Math.PI / 180;
+    const pol = (r, a) => `${cx + r * Math.sin(a)} ${PV - r * Math.cos(a)}`;
+    const placa = `M${pol(r1, -A0)}L${pol(r2, -A0)}A${r2} ${r2} 0 0 1 ${pol(r2, A0)}L${pol(r1, A0)}A${r1} ${r1} 0 0 0 ${pol(r1, -A0)}Z`;
+    tr(placa, { f: lin(0, PV - r2, 0, PV - r1, [[0, '#fbf3d8'], [1, '#e2d3a4']]), s: INK, sw: 3 });
+    for (let i = -4; i <= 4; i++) { const a = i * A0 / 5, lg = i === 0 ? 15 : i % 2 ? 6 : 10;
+        tr(`M${pol(r2 - 5 * k, a)}L${pol(r2 - (5 + lg) * k, a)}`, { s: i === 0 ? '#a5281b' : '#3d4a57', sw: i === 0 ? 2.6 : 1.5 }); }
+    const col = Math.abs(incl) > 0.02 ? CO.ERR : CO.cam, tip = [cx + (LF + 8 * k) * Math.sin(ang), PV - (LF + 8 * k) * Math.cos(ang)];
+    const nx = Math.cos(ang) * 4.5 * kk, ny = Math.sin(ang) * 4.5 * kk;
+    tr(`M${cx - nx} ${PV - ny}L${tip[0]} ${tip[1]}L${cx + nx} ${PV + ny}Z`, { f: col, s: INK, sw: 2.4 });
+    tr(`M${cx} ${PV}L${cx + (LF - 6 * k) * Math.sin(ang)} ${PV - (LF - 6 * k) * Math.cos(ang)}`, { s: 'rgba(255,255,255,.55)', sw: 1.1 });
+    // ── brazos: guía inferior y astil superior ──
+    const g30 = 26 * k;
+    barraAcero(xL, yL + g30, xR, yR + g30, 5 * kk, [0.5]);
+    barraAcero(xL, yL, xR, yR, 11 * kk, [0.25, 0.75]);
+    // pivote de latón con arandela
+    tr(E(cx, PV, 15 * kk, 15 * kk), { f: LATON(cx - 12, PV - 14, cx + 10, PV + 14), s: INK, sw: 3 });
+    tr(E(cx, PV, 9 * kk, 9 * kk), { s: 'rgba(90,60,10,.6)', sw: 1.4 });
+    tr(E(cx, PV, 4 * kk, 4 * kk), { f: '#7a5212', s: INK, sw: 1.4 });
+    tr(E(cx - 6 * kk, PV - 7 * kk, 3.6 * kk, 2.2 * kk), { f: 'rgba(255,255,255,.75)' });
+    // ── vástagos y platillos ──
+    const pw = G.cw / 2 - 2, ph2 = 36 * kk;
+    [[xL, yL], [xR, yR]].forEach(([x, y]) => {
+        tr(R(x - 6 * kk, y - ph2 + 8, 12 * kk, ph2 + g30 - 4, 3), { f: ACERO_H(x - 6 * kk, x + 6 * kk), s: INK, sw: 2.8 });
+        tr(R(x - 11 * kk, y - ph2 + 9, 22 * kk, 7 * kk, 2.5), { f: LATON(0, y - ph2 + 9, 0, y - ph2 + 16), s: INK, sw: 2 });
+        [y, y + g30].forEach((yy, j) => { tr(E(x, yy, (j ? 5 : 7.5) * kk, (j ? 5 : 7.5) * kk), { f: LATON(x - 6, yy - 7, x + 6, yy + 7), s: INK, sw: 2.2 });
+            tr(E(x - 2 * kk, yy - 2.4 * kk, 2 * kk, 1.3 * kk), { f: 'rgba(255,255,255,.7)' }); });
+        // platillo: chapa con labio y canto inferior
+        const yp = y - ph2;
+        tr(`M${x - pw + 10} ${yp + 4}H${x + pw - 10}L${x + pw - 26} ${yp + 13}H${x - pw + 26}Z`, { f: lin(0, yp + 4, 0, yp + 13, [[0, '#6f8aa1'], [1, '#2f4558']]), s: INK, sw: 3 });
+        tr(R(x - pw, yp - 3, 2 * pw, 8, 4), { f: lin(0, yp - 3, 0, yp + 5, [[0, '#f4f9fd'], [0.45, '#b9cbd9'], [1, '#6f8aa1']]), s: INK, sw: 3 });
+        tr(`M${x - pw + 8} ${yp - 0.5}H${x + pw - 8}`, { s: 'rgba(255,255,255,.85)', sw: 1.4 });
+    });
+    cajaVidrio(xL, yL - ph2 - 3, G.cw, G.ch, () => o.izq(xL, yL - ph2 - 3 - G.ch / 2));
+    cajaVidrio(xR, yR - ph2 - 3, G.cw, G.ch, () => o.der(xR, yR - ph2 - 3 - G.ch / 2));
     // lecturas encima de cada caja, con su nombre al lado
     const fsL = m ? 18 : 22, fsN = m ? 14 : 17;
     [[xL, yL, o.mI, i18n.t('Reactivos'), o.colI], [xR, yR, o.mD, i18n.t('Productos'), o.colD]].forEach(([x, y, mm, n, c]) => {
@@ -351,52 +431,138 @@ function dibujarBalanza(G, incl, o) {
 }
 
 // ═════════ MATRAZ CERRADO Y BALANZA ELECTRÓNICA ═════════
-// k: escala; polvo: [[color, n], …] sólidos en el fondo; gas: hay gas (velo blanco)
+// k: escala; polvo: [[color, n], …] sólidos en el fondo; gas: hay gas (velo blanco que se mueve despacio)
 function matraz(cx, yb, k, o = {}) {
-    const top = yb - 262 * k, nw = 34 * k;
+    const top = yb - 262 * k, nw = 34 * k, ctx = cx2();
     if (OSC()) forma(E(cx, yb - 120 * k, 210 * k, 190 * k), { f: 'g:fondoFoco', bb: [cx - 210 * k, yb - 310 * k, 420 * k, 380 * k] });
     const d = `M${cx - nw} ${top + 30 * k}V${top + 92 * k}L${cx - 128 * k} ${yb - 16 * k}Q${cx - 134 * k} ${yb} ${cx - 112 * k} ${yb}H${cx + 112 * k}Q${cx + 134 * k} ${yb} ${cx + 128 * k} ${yb - 16 * k}L${cx + nw} ${top + 92 * k}V${top + 30 * k}`;
-    forma(d + 'Z', { f: '#0c2236', fo: 0.55 });
-    if (o.gas) forma(d + 'Z', { f: '#ffffff', fo: 0.09 });
-    if (o.polvo && o.polvo.length) recortar(d + 'Z', () => {
-        let sem = 7; const rr = () => { sem = (sem * 16807) % 2147483647; return (sem - 1) / 2147483646; };
-        const total = o.polvo.reduce((a, [, n]) => a + n, 0), alto = Math.min(34, 6 + total * 1.6) * k;
-        forma(`M${cx - 132 * k} ${yb}Q${cx} ${yb - alto * 1.25} ${cx + 132 * k} ${yb}Z`, { f: '#2a3a4c', op: 0.9 });
-        o.polvo.forEach(([col, n]) => { for (let i = 0; i < Math.min(160, n * 9); i++) {
-            const t = rr() * 2 - 1, x = cx + t * 118 * k, h = alto * (1 - t * t) * 1.1, y = yb - 3 - rr() * h;
-            circ_(x, y, (1.4 + rr() * 1.8) * k, { f: col, s: INK, sw: 0.8 }); } });
+    // sombra del matraz en el plato
+    tr(E(cx, yb + 2, 124 * k, 7 * k), { f: 'rgba(3,12,22,.4)' });
+    // vidrio: más claro en los bordes, oscuro en el centro
+    tr(d + 'Z', { f: lin(cx - 130 * k, 0, cx + 130 * k, 0, [[0, 'rgba(120,180,225,.42)'], [0.16, 'rgba(18,44,68,.62)'], [0.8, 'rgba(12,34,54,.66)'], [1, 'rgba(96,150,196,.4)']]) });
+    recortar(d + 'Z', () => {
+        if (o.gas) {
+            const t = MOV_REDUCIDO ? 0 : millis() / 1000;
+            [[-46, -60, 78, 0.21, 0.13], [40, -36, 70, 0.17, 0.11], [-8, -128, 54, 0.26, 0.09], [10, -20, 96, 0.13, 0.1]].forEach(([dx, dy2, r, v, a], i) => {
+                const x = cx + (dx + Math.sin(t * v + i * 1.7) * 16) * k, y = yb + (dy2 + Math.cos(t * v * 0.8 + i) * 10) * k;
+                tr(E(x, y, r * k, r * k), { f: rad(x, y, 0, r * k, [[0, `rgba(255,255,255,${a})`], [1, 'rgba(255,255,255,0)']]) });
+            });
+        }
+        if (o.polvo && o.polvo.length) {
+            let sem = 7; const rr = () => { sem = (sem * 16807) % 2147483647; return (sem - 1) / 2147483646; };
+            const total = o.polvo.reduce((a, [, n]) => a + n, 0), alto = Math.min(34, 6 + total * 1.6) * k;
+            const monton = `M${cx - 132 * k} ${yb}Q${cx} ${yb - alto * 1.25} ${cx + 132 * k} ${yb}Z`;
+            tr(monton, { f: lin(0, yb - alto, 0, yb, [[0, '#3b4d61'], [1, '#1c2937']]) });
+            o.polvo.forEach(([col, n]) => { for (let i = 0; i < Math.min(160, n * 9); i++) {
+                const tt = rr() * 2 - 1, x = cx + tt * 118 * k, h = alto * (1 - tt * tt) * 1.1, y = yb - 3 - rr() * h, r = (1.5 + rr() * 2) * k;
+                tr(E(x, y, r, r), { f: col, s: INK, sw: 0.8 });
+                tr(E(x - r * 0.3, y - r * 0.3, r * 0.35, r * 0.35), { f: 'rgba(255,255,255,.55)' }); } });
+        }
+        // fondo grueso del vidrio
+        tr(R(cx - 140 * k, yb - 9 * k, 280 * k, 9 * k, 0), { f: lin(0, yb - 9 * k, 0, yb, [[0, 'rgba(216,239,255,0)'], [1, 'rgba(216,239,255,.3)']]) });
+        // reflejos: ventana en el hombro izquierdo y franja en el derecho
+        ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.2)';
+        ctx.beginPath(); ctx.moveTo(cx - nw + 10 * k, top + 104 * k); ctx.lineTo(cx - nw + 22 * k, top + 108 * k); ctx.lineTo(cx - 84 * k, yb - 32 * k); ctx.lineTo(cx - 106 * k, yb - 30 * k); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.09)';
+        ctx.beginPath(); ctx.moveTo(cx + nw - 6 * k, top + 112 * k); ctx.lineTo(cx + 98 * k, yb - 28 * k); ctx.lineTo(cx + 88 * k, yb - 28 * k); ctx.lineTo(cx + nw - 12 * k, top + 118 * k); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        tr(`M${cx - nw + 9 * k} ${top + 52 * k}V${top + 88 * k}`, { s: 'rgba(255,255,255,.3)', sw: 5 * k });
     });
-    forma(d, { s: INK, sw: 7, lj: 'round' });
-    forma(d, { s: '#d8efff', sw: 2.8, lj: 'round' });
-    forma(`M${cx - nw - 6} ${top + 30 * k}H${cx + nw + 6}`, { s: INK, sw: 9, lc: 'round' });
-    forma(`M${cx - nw - 6} ${top + 30 * k}H${cx + nw + 6}`, { s: '#d8efff', sw: 3, lc: 'round' });
-    forma(`M${cx - nw + 12 * k} ${top + 100 * k}L${cx - 104 * k} ${yb - 30 * k}`, { s: '#fff', sw: 8 * k, op: 0.22, lc: 'round' });
-    forma(`M${cx - nw + 8 * k} ${top + 40 * k}V${top + 88 * k}`, { s: '#fff', sw: 5 * k, op: 0.25, lc: 'round' });
-    // tapón de goma
-    forma(`M${cx - nw - 4} ${top - 6 * k}H${cx + nw + 4}L${cx + nw - 4} ${top + 44 * k}H${cx - nw + 4}Z`, { f: 'g:tapon', s: INK, sw: 3.5, lj: 'round', bb: [cx - nw - 4, top - 6 * k, 2 * nw + 8, 50 * k] });
-    forma(`M${cx - nw} ${top + 4 * k}H${cx + nw}`, { s: '#d98a73', sw: 2, op: 0.6 });
+    tr(d, { s: INK, sw: 7.5 });
+    tr(d, { s: lin(cx - 130 * k, top, cx + 130 * k, yb, [[0, '#f2fbff'], [0.5, '#b4daf3'], [1, '#e2f3ff']]), sw: 3 });
+    // labio de la boca
+    tr(R(cx - nw - 7 * k, top + 26 * k, 2 * nw + 14 * k, 9 * k, 4.5 * k), { f: lin(0, top + 26 * k, 0, top + 35 * k, [[0, '#f2fbff'], [1, '#8fbfe0']]), s: INK, sw: 2.6 });
+    // tapón de goma: cuerpo cónico con brillo, canto superior y aro
+    const t0 = top - 8 * k, t1 = top + 27 * k, ta = nw + 6 * k, tb = nw - 2 * k;
+    const tap = `M${cx - ta} ${t0 + 4 * k}Q${cx - ta} ${t0} ${cx - ta + 4 * k} ${t0}H${cx + ta - 4 * k}Q${cx + ta} ${t0} ${cx + ta} ${t0 + 4 * k}L${cx + tb} ${t1}H${cx - tb}Z`;
+    tr(tap, { f: lin(cx - ta, 0, cx + ta, 0, [[0, '#4d1717'], [0.28, '#c46350'], [0.45, '#d98a73'], [0.7, '#9a3f31'], [1, '#451313']]), s: INK, sw: 3.2 });
+    recortar(tap, () => {
+        tr(R(cx - ta, t0, 2 * ta, 7 * k, 0), { f: 'rgba(255,220,205,.3)' });
+        tr(`M${cx - ta} ${t0 + 16 * k}H${cx + ta}`, { s: 'rgba(60,14,14,.45)', sw: 1.6 });
+        tr(`M${cx - ta} ${t0 + 18 * k}H${cx + ta}`, { s: 'rgba(255,200,180,.3)', sw: 1.2 });
+    });
 }
 function balanzaElectronica(cx, y, k, txt) {
-    rect_(cx - 150 * k, y - 14, 300 * k, 16, 5, { f: 'g:platillo', s: INK, sw: 3.5 });
-    rect_(cx - 24 * k, y + 2, 48 * k, 10, 0, { f: '#46627a', s: INK, sw: 2.5 });
-    forma(`M${cx - 168 * k} ${y + 12}H${cx + 168 * k}L${cx + 178 * k} ${y + 12 + 66 * k}H${cx - 178 * k}Z`, { f: 'g:balE', s: INK, sw: 4, lj: 'round', bb: [cx - 178 * k, y + 12, 356 * k, 66 * k] });
-    rect_(cx - 100 * k, y + 12 + 12 * k, 200 * k, 42 * k, 8, { f: CO.headBg, s: CO.headEdge, sw: 2.2 });
-    T(cx + 84 * k, y + 12 + 43 * k, txt, { fs: k < 0.9 ? 20 : 24, w: 700, a: 'end', c: '#9dffd6', fija: true });
-    circ_(cx - 140 * k, y + 12 + 33 * k, 9 * k, { f: '#46627a', s: INK, sw: 2 });
-    circ_(cx + 140 * k, y + 12 + 33 * k, 9 * k, { f: '#3a9be0', s: INK, sw: 2 });
+    const yc = y + 12, hc = 66 * k, a0 = 166 * k, a1 = 178 * k;
+    // sombra en la mesa y patas
+    tr(E(cx, yc + hc + 3, a1 * 1.08, 8 * k), { f: rad(cx, yc + hc + 3, 0, a1 * 1.08, [[0, 'rgba(3,12,22,.55)'], [1, 'rgba(3,12,22,0)']]) });
+    [-1, 1].forEach(sg => tr(R(cx + sg * 140 * k - 14 * k, yc + hc - 2, 28 * k, 7 * k, 3), { f: '#1c2b3a', s: INK, sw: 2 }));
+    // plato de acero con su vástago
+    tr(R(cx - 22 * k, y, 44 * k, 14, 0), { f: ACERO_H(cx - 22 * k, cx + 22 * k), s: INK, sw: 2.6 });
+    tr(R(cx - 150 * k, y - 14, 300 * k, 15, 6), { f: lin(0, y - 14, 0, y + 1, [[0, '#f6fafd'], [0.35, '#c5d4e0'], [1, '#6f8aa1']]), s: INK, sw: 3.2 });
+    tr(`M${cx - 140 * k} ${y - 10.5}H${cx + 140 * k}`, { s: 'rgba(255,255,255,.9)', sw: 1.6 });
+    tr(`M${cx - 96 * k} ${y - 6}H${cx - 20 * k}M${cx + 40 * k} ${y - 6}H${cx + 110 * k}`, { s: 'rgba(255,255,255,.35)', sw: 1.2 });
+    // carcasa: cara superior inclinada y frontal
+    const cuerpo = `M${cx - a0} ${yc + 5}Q${cx - a0 + 1} ${yc} ${cx - a0 + 7} ${yc}H${cx + a0 - 7}Q${cx + a0 - 1} ${yc} ${cx + a0} ${yc + 5}L${cx + a1} ${yc + hc - 7}Q${cx + a1 + 1} ${yc + hc} ${cx + a1 - 7} ${yc + hc}H${cx - a1 + 7}Q${cx - a1 - 1} ${yc + hc} ${cx - a1} ${yc + hc - 7}Z`;
+    tr(cuerpo, { f: lin(0, yc, 0, yc + hc, [[0, '#fbfdff'], [0.12, '#e7eef4'], [0.85, '#b4c4d2'], [1, '#8fa3b4']]), s: INK, sw: 3.6 });
+    recortar(cuerpo, () => {
+        tr(R(cx - a1, yc, 2 * a1, 5 * k, 0), { f: 'rgba(255,255,255,.9)' });
+        tr(R(cx - a1, yc + hc - 9 * k, 2 * a1, 9 * k, 0), { f: 'rgba(40,62,82,.28)' });
+    });
+    // pantalla hundida con dígitos verdes
+    const px = cx - 100 * k, py = yc + 12 * k, pw = 200 * k, ph = 42 * k;
+    tr(R(px - 3, py - 3, pw + 6, ph + 6, 10), { f: lin(0, py - 3, 0, py + ph + 3, [[0, '#7d93a6'], [1, '#f4f8fb']]) });
+    tr(R(px, py, pw, ph, 8), { f: lin(0, py, 0, py + ph, [[0, '#041220'], [1, '#0d2a3f']]), s: INK, sw: 2.2 });
+    recortar(R(px, py, pw, ph, 8), () => {
+        tr(`M${px} ${py}h${pw * 0.5}l${-ph * 0.6} ${ph}H${px}Z`, { f: 'rgba(255,255,255,.05)' });
+        tr(R(px, py, pw, 5, 0), { f: 'rgba(0,0,0,.35)' });
+    });
+    const ctx = cx2(); ctx.save(); ctx.shadowColor = 'rgba(80,255,190,.75)'; ctx.shadowBlur = 9;
+    T(cx + 86 * k, py + ph * 0.72, txt, { fs: k < 0.9 ? 20 : 24, w: 700, a: 'end', c: '#9dffd6', fija: true });
+    ctx.restore();
+    // botones (tara y encendido) con testigo
+    [[-140, '#5d7a92', '#2f4558'], [140, '#5cc0ff', '#1f6fb0']].forEach(([dx, c1, c2]) => {
+        const bx = cx + dx * k, by = yc + 33 * k, r = 10 * k;
+        tr(E(bx, by + 1.5, r, r), { f: 'rgba(3,12,22,.4)' });
+        tr(E(bx, by, r, r), { f: rad(bx - r * 0.3, by - r * 0.4, 0, r * 1.3, [[0, c1], [1, c2]]), s: INK, sw: 2 });
+        tr(E(bx - r * 0.3, by - r * 0.4, r * 0.3, r * 0.2), { f: 'rgba(255,255,255,.6)' });
+    });
 }
+// Modelo: fondo con viñeta y aro de lupa metálico con brillo de vidrio
 function fondoModelo(cx, cy, r) {
-    if (sombra()) circ_(cx + 4, cy + 6, r + 5, { f: INK, op: 0.55 });
-    circ_(cx, cy, r, { f: 'g:modBg' });
+    tr(E(cx + 4, cy + 7, r + 9, r + 9), { f: rad(cx + 4, cy + 7, r * 0.8, r + 14, [[0, 'rgba(3,12,22,.7)'], [1, 'rgba(3,12,22,0)']]) });
+    tr(E(cx, cy, r, r), { f: rad(cx - r * 0.15, cy - r * 0.2, r * 0.1, r * 1.1, [[0, '#213a55'], [0.6, '#14263a'], [1, '#0a1420']]) });
 }
 function bordeModelo(cx, cy, r) {
-    circ_(cx, cy, r, { s: INK, sw: 9 });
-    forma(E(cx, cy, r + 7, r + 7), { s: THEME.accent, sw: 1.6, dash: [6, 6], op: 0.7 });
+    const ctx = cx2();
+    // sombra interior del aro sobre el vidrio
+    tr(E(cx, cy, r - 4, r - 4), { s: rad(cx, cy, r - 16, r, [[0, 'rgba(3,12,22,0)'], [1, 'rgba(3,12,22,.55)']]), sw: 14 });
+    // reflejo curvo del vidrio
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, r - 15, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, r - 15, Math.PI * 0.12, Math.PI * 0.3); ctx.stroke(); ctx.restore();
+    // aro: tinta, acero y filo de color
+    tr(E(cx, cy, r + 1, r + 1), { s: INK, sw: 14 });
+    tr(E(cx, cy, r + 1, r + 1), { s: lin(cx - r, cy - r, cx + r, cy + r, [[0, '#f2f8fc'], [0.3, '#8fa9be'], [0.55, '#3d566b'], [0.8, '#9fb7ca'], [1, '#2f4558']]), sw: 8.5 });
+    tr(E(cx, cy, r - 3.6, r - 3.6), { s: THEME.accent, sw: 1.6, op: 0.85 });
 }
 function rotuloModelo(cx, y, w, fs = 16) {
     if (sombra()) rect_(cx - w / 2 + 2, y + 3, w, 40, 16, { f: INK });
     rect_(cx - w / 2, y, w, 40, 16, { f: OSC() ? '#0f2c45' : THEME.pillBg, s: THEME.accent, sw: 1.8 });
     T(cx, y + 26, i18n.t('Modelo: así imaginamos las moléculas'), { fs, w: 700, a: 'middle', c: THEME.text });
+}
+// Miniatura de una reacción (para la lista «Elegir»): una molécula de cada sustancia
+function miniReaccion(rx, w, h) {
+    const k = 2, cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d'); ctx.scale(k, k);
+    const sp = (rx.r.concat(rx.p)).map(e => Array.isArray(e) ? e[0] : e), nR = rx.r.length;
+    const ex = sp.map(extension), sep = 20, flw = 26;
+    const total = (s) => ex.reduce((a, e) => a + e.w * s, 0) + sep * (sp.length - 2) + flw + 16;
+    let s = Math.min(24, (h - 10) / Math.max(...ex.map(e => e.h)));
+    if (total(s) > w) s *= (w - sep * (sp.length - 2) - flw - 16) / (total(s) - sep * (sp.length - 2) - flw - 16);
+    const antes = CTX_FUERA; CTX_FUERA = ctx;
+    try {
+        let x = (w - total(s)) / 2;
+        sp.forEach((f, i) => {
+            if (i === nR) { flecha(x + 5, h / 2, x + flw + 3, h / 2, '#9fc3e0', 2, 7); x += flw + 8; }
+            else if (i > 0) { T(x + sep / 2 - 4, h / 2 + 6, '+', { fs: 16, w: 700, a: 'middle', c: '#9fc3e0', fija: true }); x += sep; }
+            const e = ex[i];
+            molecula(f, x + e.w * s / 2 - e.cx * s, h / 2 - e.cy * s, s);
+            x += e.w * s + (i === nR - 1 ? 8 : 0);
+        });
+    } finally { CTX_FUERA = antes; }
+    return cv;
 }
 
 // ═════════ GRÁFICA EN PAPEL ═════════

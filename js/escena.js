@@ -334,10 +334,11 @@ function dibujarAjustar() {
         pares.lista.forEach((q, k) => {
             const t = tVuelo(q, p); if (t <= 0 || t >= 1) return;
             const x1 = cI[0] + q.de.x * 1.38, y1 = cI[1] + q.de.y * 1.38, x2 = cD[0] + q.a.x, y2 = cD[1] + q.a.y;
-            const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - (m ? 70 : 150) - (k % 4) * (m ? 8 : 22);
-            const tt = suave(t), bx = (1 - tt) ** 2 * x1 + 2 * (1 - tt) * tt * mx + tt * tt * x2, by = (1 - tt) ** 2 * y1 + 2 * (1 - tt) * tt * my + tt * tt * y2;
-            forma(`M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`, { s: EC[q.e].c, sw: 2.2, dash: [3, 7], op: 0.45 });
-            const Rr = ELEMENTS[q.e].r * D.s;
+            // arco bajo, por delante de las cajas, con una estela corta que se desvanece (sin líneas de puntos)
+            const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - (m ? 34 : 60) - (k % 3) * (m ? 6 : 14);
+            const pos = (u) => { const tt = suave(constrain(u, 0, 1)); return [(1 - tt) ** 2 * x1 + 2 * (1 - tt) * tt * mx + tt * tt * x2, (1 - tt) ** 2 * y1 + 2 * (1 - tt) * tt * my + tt * tt * y2]; };
+            const Rr = ELEMENTS[q.e].r * D.s, [bx, by] = pos(t);
+            if (!MOV_REDUCIDO) [0.09, 0.06, 0.03].forEach((d, j) => { const [ex, ey] = pos(t - d); circ_(ex, ey, Rr * (0.55 + j * 0.15), { f: EC[q.e].c, op: 0.1 + j * 0.07 }); });
             if (S.lento) circ_(bx, by, Rr + 10, { f: 'g:brillo' });
             atomo(q.e, bx, by, Rr);
         });
@@ -634,10 +635,19 @@ function dibujarReactor() {
     balanzaElectronica(M.cx, M.yb + 14, M.k, n2(total) + ' ' + uMasa());
     // lupa hacia el modelo
     const lx = M.cx + 26 * M.k, ly = M.yb - 88 * M.k, lr = 34 * M.k;
-    forma(E(lx, ly, lr, lr), { s: THEME.accent, sw: 2.4, dash: [5, 4] });
-    if (!m) forma(`M${lx + 32} ${ly - 14}L${MO.cx - MO.r + 10} ${MO.cy - 120}M${lx + 32} ${ly + 16}L${MO.cx - MO.r + 10} ${MO.cy + 128}`, { s: THEME.accent, sw: 1.4, op: 0.35 });
+    if (!m) {
+        const a1 = Math.atan2(MO.cy - ly, MO.cx - lx), R2 = MO.r + 4, q = (r, a, x0, y0) => `${x0 + r * Math.cos(a)} ${y0 + r * Math.sin(a)}`;
+        tr(`M${q(lr, a1 - 1.45, lx, ly)}L${q(R2, a1 - 1.5, MO.cx, MO.cy)}L${q(R2, a1 + 1.5, MO.cx, MO.cy)}L${q(lr, a1 + 1.45, lx, ly)}Z`,
+            { f: lin(lx, ly, MO.cx - MO.r, MO.cy, [[0, 'rgba(0,200,255,.2)'], [1, 'rgba(0,200,255,.03)']]) });
+    }
+    tr(E(lx, ly, lr, lr), { f: 'rgba(0,200,255,.1)', s: INK, sw: 5.5 });
+    tr(E(lx, ly, lr, lr), { s: THEME.accent, sw: 2.6 });
+    tr(`M${lx - lr * 0.62} ${ly - lr * 0.3}A${lr * 0.7} ${lr * 0.7} 0 0 1 ${lx - lr * 0.2} ${ly - lr * 0.66}`, { s: 'rgba(255,255,255,.6)', sw: 2.2 });
     const ley = gas ? i18n.t('velo blanco = gas: en realidad es invisible') : i18n.t('los sólidos quedan en el fondo, en polvo');
-    T(M.x + (m ? 18 : 24), m ? 370 : 434, '▢ ' + ley, { fs: m ? 12.5 : 15, c: THEME.textDim, sys: true });
+    { const lx0 = M.x + (m ? 18 : 24), ly0 = m ? 370 : 434;
+      if (gas) tr(R(lx0, ly0 - 12, 14, 14, 3.5), { f: 'rgba(255,255,255,.3)', s: THEME.textDim, sw: 1.3 });
+      else { tr(R(lx0, ly0 - 12, 14, 14, 3.5), { f: '#2a3a4c', s: THEME.textDim, sw: 1.3 }); [[4, -4], [9, -7], [8, -2]].forEach(([a, b]) => tr(E(lx0 + a, ly0 + b, 1.6, 1.6), { f: '#d0d6de' })); }
+      T(lx0 + 21, ly0, ley, { fs: m ? 12.5 : 15, c: THEME.textDim, sys: true }); }
     // modelo
     const r = MO.r, s = Rc.s * r;
     fondoModelo(MO.cx, MO.cy, r);
@@ -646,7 +656,6 @@ function dibujarReactor() {
         Rc.parts.forEach(q => {
             const x = MO.cx + q.x * r, y = MO.cy + q.y * r;
             const sobra = hecho && rx.r.some(([f]) => f === q.f);
-            if (!q.sol && !MOV_REDUCIDO) { const v = Math.hypot(q.vx, q.vy) * r * 9, ang = Math.atan2(q.vy, q.vx); if (v > 3) forma(`M${x - Math.cos(ang) * (extension(q.f).r * s + v)} ${y - Math.sin(ang) * (extension(q.f).r * s + v)}L${x - Math.cos(ang) * extension(q.f).r * s * 1.05} ${y - Math.sin(ang) * extension(q.f).r * s * 1.05}`, { s: '#8fc6ff', sw: 3, op: 0.22, lc: 'round' }); }
             if (sobra) forma(E(x, y, extension(q.f).r * s + 8, extension(q.f).r * s + 8), { s: CO.ERR, sw: 2, dash: [5, 5], op: 0.85 });
             molecula(q.f, x, y, s, { rot: q.rot });
         });
@@ -663,8 +672,12 @@ function dibujarReactor() {
     bordeModelo(MO.cx, MO.cy, r);
     rotuloModelo(MO.cx, MO.yRot, MO.wRot, m ? 14 : 16);
     const ion = sp.some(f => IONICAS.includes(f)), sobra = Rc.estado === 'hecho' && am.slice(0, rx.r.length).some(n => n > 0);
-    const nota = sobra ? '◌ ' + i18n.t('sobra: no tiene con quién reaccionar') : ion ? i18n.t('unidad fórmula: en realidad forman una red') : '';
-    if (nota) T(MO.cx, MO.yRot + 64, nota, { fs: m ? 12.5 : 15, c: THEME.textDim, a: 'middle', sys: true });
+    const nota = sobra ? i18n.t('sobra: no tiene con quién reaccionar') : ion ? i18n.t('unidad fórmula: en realidad forman una red') : '';
+    if (nota) {
+        const fsN = m ? 12.5 : 15, wN = anchoT(nota, { fs: fsN, sys: true }) + (sobra ? 26 : 0), x0 = MO.cx - wN / 2;
+        if (sobra) tr(E(x0 + 8, MO.yRot + 59, 8, 8), { s: CO.ERR, sw: 2, dash: [4, 3.4] });
+        T(x0 + (sobra ? 26 : 0), MO.yRot + 64, nota, { fs: fsN, c: THEME.textDim, sys: true });
+    }
     if (S.modo === 'limitante') { dibujarPanelLimitante(am); dibujarTiraAntesDespues(am); }
     else { dibujarPanelProust(); dibujarTiraProust(); }
     // sello
@@ -751,12 +764,15 @@ function dibujarTiraAntesDespues(am) {
         T(tx, y + (m ? filaH * 0.82 : 54), i18n.t('después'), { fs: m ? 12 : 15, c: THEME.paperInk, sys: true });
         const mx = Math.max(6, ...ini.map((v, j) => Math.max(v, am[j])));
         const bw = Math.min(40, (cajas - 6) / mx), gap = Math.min(6, bw * 0.15), bh = m ? Math.min(18, filaH * 0.32) : 26;
-        const col = ['#c9d3de', '#f05252', '#3a9be0', '#34c38f'][i % 4];
-        const ox = tx + (m ? 70 : 84);
+        const ox = tx + (m ? 70 : 84), ex = extension(f), sM = Math.min((bw - gap - 5) / ex.w, (bh - 5) / ex.h);
         for (let k = 0; k < mx; k++) {
             const bx = ox + k * bw;
-            [[y + (m ? filaH * 0.38 - bh + 2 : 0), k < ini[i]], [y + (m ? filaH * 0.82 - bh + 2 : 36), k < am[i]]].forEach(([yy, on]) => {
-                rect_(bx, yy, bw - gap, bh, Math.min(6, bw / 4), on ? { f: col, s: THEME.paperInk, sw: 1.4 } : { s: THEME.paperInk, sw: 1.2, dash: [3, 3], op: 0.45 });
+            [[y + (m ? filaH * 0.38 - bh + 2 : 0), k < ini[i]], [y + (m ? filaH * 0.82 - bh + 2 : 36), k < am[i] && Rc.estado !== 'quieto']].forEach(([yy, on]) => {
+                const rr2 = Math.min(7, bw / 4);
+                if (on) {
+                    tr(R(bx, yy, bw - gap, bh, rr2), { f: lin(0, yy, 0, yy + bh, [[0, '#17324d'], [1, '#0d2238']]), s: THEME.paperInk, sw: 1.4 });
+                    molecula(f, bx + (bw - gap) / 2 - ex.cx * sM, yy + bh / 2 - ex.cy * sM, sM);
+                } else tr(R(bx, yy, bw - gap, bh, rr2), { f: 'rgba(36,50,63,.05)', s: THEME.paperInk, sw: 1.1, dash: [3, 3], op: 0.4 });
             });
         }
         if (!m && i < n - 1) forma(`M${x + colW - 14} ${G.y + 44}V${G.y + 108}`, { s: THEME.paperGrid, sw: 2 });
@@ -1045,6 +1061,7 @@ function pintarListaReacciones() {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'tarjeta-r' + (r.id === reaccion().id ? ' activa' : '');
             const ec = S.modo === 'ajustar' ? r.r.map(fU).join(' + ') + ' → ' + r.p.map(fU).join(' + ') : ecuacionTexto(r).todo;
             b.innerHTML = `<strong></strong><small></small>`;
+            b.insertBefore(miniReaccion(r, 200, 62), b.firstChild);
             b.querySelector('strong').textContent = i18n.t(r.name); b.querySelector('small').textContent = ec;
             b.addEventListener('click', () => { elegirReaccion(r.id); $('panel-elegir').hidden = true; $('btn-elegir').setAttribute('aria-expanded', 'false'); $('btn-elegir').focus(); });
             fila.appendChild(b);
@@ -1059,7 +1076,7 @@ function iniciarEventos() {
     $('btn-r-ant').addEventListener('click', () => vecinaReaccion(-1));
     $('btn-r-sig').addEventListener('click', () => vecinaReaccion(1));
     const pe = iniciarPopover('btn-elegir', 'panel-elegir');
-    $('btn-elegir').addEventListener('click', pintarListaReacciones);
+    $('btn-elegir').addEventListener('click', () => { pintarListaReacciones(); if (!$('panel-elegir').hidden) { const a = $('panel-elegir').querySelector('.tarjeta-r.activa'); if (a) { a.scrollIntoView({ block: 'nearest' }); a.focus({ preventScroll: true }); } } });
     $('sw-recuento').addEventListener('click', () => { S.recuento = !S.recuento; S.revelado = false; S.pista = null; S.anim = null; actualizarUI(); });
     $('btn-comprobar').addEventListener('click', comprobar);
     $('btn-ver').addEventListener('click', verReaccion);
