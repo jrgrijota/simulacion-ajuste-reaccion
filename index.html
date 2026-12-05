@@ -1,604 +1,222 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark" data-ui="compact">
+<html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simulación: Ajuste de Reacciones</title>
-  <script src="js/i18n-en.js"></script>
-  <script src="js/i18n-ca.js"></script>
-  <script src="js/i18n-eu.js"></script>
-  <script src="js/i18n-gl.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/vendor/p5.min.js"></script>
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem("sim-ui-theme-ar");
-        var d = localStorage.getItem("sim-ui-density-ar");
-        if (t) document.documentElement.setAttribute("data-theme", t);
-        if (d) document.documentElement.setAttribute("data-ui", d);
-      } catch (e) {}
-    })();
-  </script>
-
-  <style>
-    :root {
-      --bg-body: #0e1018;
-      --bg-container: #161a26;
-      --bg-card: #1e2334;
-      --bg-card-hover: #252b40;
-      --bg-input: #11141f;
-      --border-main: #2b3147;
-      --border-strong: #394264;
-      --border-canvas: #3f476a;
-      --text-main: #eef2f8;
-      --text-muted: #9aa6bd;
-      --text-label: #cdd6e6;
-      --accent: #3b82f6;
-      --accent-strong: #2563eb;
-      --accent-soft: rgba(59,130,246,0.14);
-      --success: #10b981;
-      --success-hover: #059669;
-      --btn-secondary: #2c3450;
-      --btn-secondary-hover: #3a456a;
-      --shadow-card: 0 1px 2px rgba(0,0,0,0.18);
-      --shadow-pop: 0 12px 28px -6px rgba(0,0,0,0.45);
-
-      --panel-w: 318px;
-      --panel-gap: 9px;
-      --card-pad: 12px;
-      --radius: 10px;
-      --logo-size: 38px;
-      --fs-title: 15.5px;
-      --fs-subtitle: 11.5px;
-      --fs-h2: 11px;
-      --fs-trigger: 11px;
-      --fs-label: 12px;
-      --fs-readout: 11.5px;
-      --fs-input: 13px;
-      --fs-hint: 11px;
-      --fs-info-label: 10.5px;
-      --fs-info: 12px;
-      --group-mb: 10px;
-    }
-
-    [data-theme="light"] {
-      --bg-body: #c8d0da;
-      --bg-container: #dde3ec;
-      --bg-card: #e8edf5;
-      --bg-card-hover: #d4dbe7;
-      --bg-input: #cdd5e0;
-      --border-main: #b0baca;
-      --border-strong: #8fa0b5;
-      --border-canvas: #8fa0b5;
-      --text-main: #1a2236;
-      --text-muted: #4a5a72;
-      --text-label: #2a3a55;
-      --accent: #1d57c8;
-      --accent-strong: #1446a8;
-      --accent-soft: rgba(29,87,200,0.12);
-      --success: #0e8a5f;
-      --success-hover: #0b7050;
-      --btn-secondary: #c2ccda;
-      --btn-secondary-hover: #b0bccd;
-      --shadow-card: 0 1px 2px rgba(0,0,0,0.08);
-      --shadow-pop: 0 12px 28px -6px rgba(0,0,0,0.18);
-    }
-
-    [data-theme="high-contrast"] {
-      --bg-body: #000000;
-      --bg-container: #000000;
-      --bg-card: #111111;
-      --bg-card-hover: #1a1a1a;
-      --bg-input: #0a0a0a;
-      --border-main: #ffff00;
-      --border-strong: #ffff00;
-      --border-canvas: #ffff00;
-      --text-main: #ffffff;
-      --text-muted: #cccccc;
-      --text-label: #ffffff;
-      --accent: #ffff00;
-      --accent-strong: #ffee00;
-      --accent-soft: rgba(255,255,0,0.18);
-      --success: #00ff88;
-      --success-hover: #00dd77;
-      --btn-secondary: #222200;
-      --btn-secondary-hover: #333300;
-      --shadow-card: 0 0 0 1px #ffff00;
-      --shadow-pop: 0 0 0 2px #ffff00;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; overflow: hidden; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-body);
-      color: var(--text-main);
-      display: flex;
-      align-items: stretch;
-      height: 100dvh;
-    }
-
-    /* ── SIDEBAR ── */
-    .sidebar {
-      width: var(--panel-w);
-      flex-shrink: 0;
-      background: var(--bg-container);
-      border-right: 1px solid var(--border-main);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      overflow-x: hidden;
-    }
-
-    .sidebar-inner {
-      padding: 14px 12px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: var(--panel-gap);
-    }
-
-    /* ── HEADER ── */
-    .sim-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 2px;
-    }
-    .sim-logo {
-      width: var(--logo-size); height: var(--logo-size);
-      border-radius: 9px;
-      background: var(--accent-soft);
-      border: 1.5px solid var(--accent);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
-    }
-    .sim-title { font-size: var(--fs-title); font-weight: 700; line-height: 1.25; }
-    .sim-subtitle { font-size: var(--fs-subtitle); color: var(--text-muted); margin-top: 2px; }
-
-    /* ── CARDS ── */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-main);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-card);
-      overflow: hidden;
-    }
-    .card-trigger {
-      width: 100%; background: none; border: none; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 9px var(--card-pad);
-      color: var(--text-muted);
-      font-size: var(--fs-trigger);
-      font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
-    }
-    .card-trigger:hover { color: var(--text-main); }
-    .card-chevron { font-size: 10px; transition: transform 0.2s; }
-    .card.is-expanded .card-chevron { transform: rotate(180deg); }
-    .card-body { display: none; padding: 0 var(--card-pad) var(--card-pad); }
-    .card.is-expanded .card-body { display: block; }
-
-    /* ── CONTROL GROUPS ── */
-    .control-group { margin-bottom: var(--group-mb); }
-    .control-group:last-child { margin-bottom: 0; }
-
-    .field-label {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: var(--fs-label); font-weight: 600; color: var(--text-label);
-      margin-bottom: 5px;
-    }
-    .field-readout {
-      font-size: var(--fs-readout); font-weight: 500; color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .field-hint { font-size: var(--fs-hint); color: var(--text-muted); margin-top: 4px; }
-
-    input[type="range"] {
-      -webkit-appearance: none; appearance: none;
-      width: 100%; height: 5px; border-radius: 3px;
-      background: var(--border-strong); outline: none; cursor: pointer;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: var(--accent); border: 2px solid var(--bg-card);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    input[type="range"]::-moz-range-thumb {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: var(--accent); border: 2px solid var(--bg-card);
-    }
-
-    /* ── BOTONES ── */
-    .btn-primary {
-      width: 100%; padding: 8px 0;
-      background: var(--accent); color: #fff;
-      border: none; border-radius: 7px; cursor: pointer;
-      font-size: var(--fs-input); font-weight: 600;
-      transition: background 0.15s;
-    }
-    .btn-primary:hover { background: var(--accent-strong); }
-
-    .btn-secondary {
-      width: 100%; padding: 7px 0;
-      background: var(--btn-secondary); color: var(--text-label);
-      border: 1px solid var(--border-main);
-      border-radius: 7px; cursor: pointer;
-      font-size: var(--fs-input); font-weight: 600;
-      transition: background 0.15s;
-    }
-    .btn-secondary:hover { background: var(--btn-secondary-hover); }
-
-    /* ── TOGGLE ON/OFF ── */
-    .btn-emission-toggle {
-      width: 100%;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 12px;
-      background: var(--btn-secondary);
-      color: var(--text-label);
-      border: 1px solid var(--border-main);
-      border-radius: 8px; cursor: pointer;
-      font-size: var(--fs-label); font-weight: 600;
-      transition: background 0.15s, border-color 0.15s;
-      position: relative;
-    }
-    .btn-emission-toggle:hover { background: var(--btn-secondary-hover); }
-    .toggle-pill {
-      width: 38px; height: 20px; border-radius: 12px;
-      position: relative; flex-shrink: 0;
-      background: var(--border-strong);
-      transition: background 0.2s;
-    }
-    .toggle-pill::after {
-      content: "";
-      position: absolute; top: 3px; left: 3px;
-      width: 14px; height: 14px; border-radius: 50%;
-      background: #fff;
-      transition: left 0.2s;
-    }
-    .btn-emission-toggle.is-off .toggle-pill { background: var(--border-strong); }
-    .btn-emission-toggle.is-off .toggle-pill::after { left: 3px; }
-    .btn-emission-toggle.is-on  .toggle-pill { background: var(--success); }
-    .btn-emission-toggle.is-on  .toggle-pill::after { left: 21px; }
-
-    /* ── ESTADÍSTICAS ── */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-    .stat-item {
-      background: var(--bg-input);
-      border: 1px solid var(--border-main);
-      border-radius: 7px;
-      padding: 7px 10px;
-    }
-    .stat-label {
-      font-size: var(--fs-info-label); color: var(--text-muted);
-      text-transform: uppercase; letter-spacing: 0.05em;
-    }
-    .stat-value {
-      font-size: 18px; font-weight: 700; color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-    }
-    .stat-item.accent-a .stat-value { color: #4f8ef7; }
-    .stat-item.accent-b .stat-value { color: #f7823c; }
-    .stat-item.accent-c .stat-value { color: #34c782; }
-    .stat-item.accent-r .stat-value { color: var(--success); }
-
-    /* ── SECCIÓN DE LEYENDA ── */
-    .legend-row {
-      display: flex; align-items: center; gap: 8px;
-      font-size: var(--fs-label); color: var(--text-label);
-      margin-bottom: 5px;
-    }
-    .legend-dot {
-      width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
-    }
-
-    /* ── INFO COLLAPSIBLE ── */
-    .info-section { margin-top: 2px; }
-    .info-section p {
-      font-size: var(--fs-info); color: var(--text-muted);
-      line-height: 1.55; margin-bottom: 7px;
-    }
-    .info-section p:last-child { margin-bottom: 0; }
-    .info-section b { color: var(--text-label); }
-
-    /* ── DROPDOWN DE CONFIGURACIÓN ── */
-    .toolbar-row {
-      display: flex; justify-content: flex-end; margin-bottom: -4px;
-    }
-    #ui-dropdown-container { position: relative; }
-    #ui-dropdown-trigger {
-      width: 30px; height: 30px;
-      background: var(--bg-card); border: 1px solid var(--border-main);
-      border-radius: 7px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 15px; color: var(--text-muted);
-      transition: background 0.15s;
-    }
-    #ui-dropdown-trigger:hover { background: var(--bg-card-hover); color: var(--text-main); }
-    .dropdown-card {
-      display: none;
-      position: absolute; right: 0; top: 36px;
-      width: 210px;
-      background: var(--bg-container);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-pop);
-      padding: 12px;
-      z-index: 100;
-    }
-    #ui-dropdown-container.is-active .dropdown-card { display: block; }
-    .dropdown-label {
-      font-size: var(--fs-info-label); font-weight: 600;
-      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;
-      margin-bottom: 6px;
-    }
-    select {
-      width: 100%; padding: 6px 8px;
-      background: var(--bg-input); color: var(--text-main);
-      border: 1px solid var(--border-strong); border-radius: 6px;
-      font-size: var(--fs-input); cursor: pointer; outline: none;
-    }
-    select:focus { border-color: var(--accent); }
-
-    /* ── CANVAS ── */
-    #canvas-holder {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      position: relative;
-    }
-    #canvas-holder canvas { display: block; }
-
-    /* ── PANTALLAS ESTRECHAS (móvil) ──
-       La simulación arriba a todo el ancho y el panel debajo. El lienzo toma el
-       tamaño de #canvas-holder y computeLayout() reparte cámara y gráfica. */
-    @media (max-width: 760px) {
-      html, body { height: auto; overflow: auto; }
-      body { flex-direction: column; }
-      #canvas-holder { order: -1; flex: none; width: 100%; height: clamp(360px, 68svh, 640px); }
-      .sidebar { width: 100%; border-right: none; border-top: 1px solid var(--border-main); overflow: visible; }
-    }
-
-    /* ── COEFICIENTES (modo ajuste) ── */
-    .coef-side {
-      font-size: var(--fs-info-label); font-weight: 600; color: var(--text-muted);
-      text-transform: uppercase; letter-spacing: 0.06em;
-      margin: 2px 0 5px;
-    }
-    .coef-side + .coef-row { margin-top: 0; }
-    .coef-row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin-bottom: 6px;
-    }
-    .coef-formula {
-      font-size: 15px; font-weight: 700; color: var(--text-main);
-      min-width: 0;
-    }
-    .coef-formula sub { font-size: 0.7em; }
-    .coef-ctrl { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .coef-btn {
-      width: 30px; height: 30px; border-radius: 7px;
-      background: var(--btn-secondary); color: var(--text-main);
-      border: 1px solid var(--border-main);
-      font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer;
-    }
-    .coef-btn:hover { background: var(--btn-secondary-hover); }
-    .coef-btn:disabled { opacity: 0.35; cursor: default; }
-    .coef-val {
-      width: 30px; text-align: center;
-      font-size: 17px; font-weight: 700; color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-    .btn-row { display: flex; gap: 8px; }
-    .btn-row > * { flex: 1; }
-    [data-theme="high-contrast"] .btn-primary { color: #000; }
-    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: default; }
-    .stat-value.is-small { font-size: 14px; }
-    .stat-value sub { font-size: 0.7em; }
-    .legend-dot { border: 1px solid rgba(0,0,0,0.35); }
-    .legend-sym { font-weight: 700; width: 22px; }
-  </style>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <script src="js/estadisticas.js" data-sim="sim-ajuste-reaccion"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajuste de reacciones — Simulación interactiva</title>
+    <!-- Página pública de esta simulación: simulaciencia.es. Esta dirección (github.io) es la que carga la web dentro de un iframe; la canónica evita que los buscadores la indexen como página aparte. -->
+    <meta name="description" content="Ajusta ecuaciones químicas con los coeficientes y mira en una balanza cómo se conserva la masa. Paso a paso, los átomos se separan y se unen de otra manera. Ley de Proust, reactivo limitante y rendimiento en un matraz cerrado.">
+    <link rel="canonical" id="canonical" href="https://simulaciencia.es/simulaciones/ajuste-reaccion/">
+    <script>(function(){var d={"en":"en/simulations/","ca":"ca/simulacions/","eu":"eu/simulazioak/","gl":"gl/simulacions/"}[new URLSearchParams(location.search).get('lang')];if(d)document.getElementById('canonical').href='https://simulaciencia.es/'+d+'ajuste-reaccion/';})();</script>
+    <script src="js/i18n-en.js"></script>
+    <script src="js/i18n-ca.js"></script>
+    <script src="js/i18n-eu.js"></script>
+    <script src="js/i18n-gl.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/vendor/p5.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/estilo-juego.css">
+    <link rel="stylesheet" href="css/escena-comun.css">
+    <link rel="stylesheet" href="css/escena.css">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <script src="js/estadisticas.js" data-sim="sim-ajuste-reaccion"></script>
+    <!-- Sello simulaciencia.es: en escritorio, js/escena.js lo gira en vertical a la derecha de la escena; en móvil queda abajo -->
+    <script src="js/sello.js" data-contenedor="main.simulation-panel" data-esquina="br" data-margen-derecho="14"></script>
 </head>
-<body>
+<body class="modo-ajustar">
+    <!-- Tema guardado, antes de pintar: Pizarra (oscuro) por defecto; ?tema=simulaciencia|claro|oscuro|contraste manda -->
+    <script>(function(){var t=null;try{t=localStorage.getItem('sim-ajuste-tema');}catch(e){}var q={simulaciencia:'marca',marca:'marca',claro:'light',contraste:'contrast',oscuro:'dark'}[new URLSearchParams(location.search).get('tema')];if(q)t=q;var c=document.body.classList;if(t==='marca')c.add('theme-light','theme-marca');else if(t==='light'||t==='contrast')c.add('theme-'+t);})();</script>
 
-<!-- ── SIDEBAR ─────────────────────────────────────────────────────────── -->
-<aside class="sidebar">
-  <div class="sidebar-inner">
+    <!-- ── CABECERA COMÚN ─────────────────────────────────────── -->
+    <header class="barra-sup">
+        <div class="marca-sim">
+            <svg class="header-icon-svg" width="42" height="42" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1.2" y="1.2" width="37.6" height="37.6" rx="11" fill="#1f5d8c" stroke="#071a2b" stroke-width="2.4"/><path d="M20 9V31M8 14H32" stroke="#cfdceb" stroke-width="3" stroke-linecap="round"/><path d="M5 24l3-10l3 10zM29 24l3-10l3 10z" fill="#cfdceb" stroke="#cfdceb" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 24h8a4 4 0 0 1-8 0zM28 24h8a4 4 0 0 1-8 0z" fill="#ffd84a" stroke="#071a2b" stroke-width="1.2"/><rect x="13" y="31" width="14" height="4" rx="2" fill="#cfdceb"/></svg>
+            <h1>Ajuste de reacciones</h1>
+        </div>
+        <div class="carril modos" role="tablist" aria-label="Modo">
+            <button type="button" class="carril-btn" data-modo="ajustar" role="tab" aria-selected="true">Ajustar</button>
+            <button type="button" class="carril-btn" data-modo="proust" role="tab" aria-selected="false"><span class="solo-ancho">Proporciones (Proust)</span><span class="solo-movil">Proust</span></button>
+            <button type="button" class="carril-btn" data-modo="limitante" role="tab" aria-selected="false"><span class="solo-ancho">Reactivo limitante</span><span class="solo-movil">Limitante</span></button>
+        </div>
+        <div class="botones-sup">
+            <button id="btn-enlace" type="button" class="boton-suelto boton-redondo" aria-expanded="false" title="Copia un enlace que abre la simulación tal como está ahora" aria-label="Enlace para clase"><span aria-hidden="true">🔗</span></button>
+            <button id="btn-ayuda" type="button" class="boton-suelto boton-redondo" aria-expanded="false" aria-controls="panel-ayuda" title="Cómo leer la escena" aria-label="Cómo leer la escena">?</button>
+            <button id="btn-retos" type="button" class="boton-suelto boton-retos" aria-expanded="false" aria-controls="panel-retos"><span aria-hidden="true">★</span> <span class="btn-retos-txt">Retos</span></button>
+            <button id="theme-btn" class="theme-btn" title="Ajustes" aria-label="Ajustes" aria-expanded="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58
+                    c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96
+                    c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84
+                    c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33
+                    c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58
+                    C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61
+                    l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94
+                    l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54
+                    c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32
+                    c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z
+                    M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+                </svg>
+            </button>
+            <div id="theme-panel" class="theme-panel" aria-hidden="true">
+                <label class="check-row" for="check-pantalla">
+                    <input type="checkbox" id="check-pantalla">
+                    <span>Pantalla completa</span>
+                </label>
+                <p class="theme-panel-title">Tema visual</p>
+                <div class="theme-options">
+                    <button class="theme-opt" data-theme="marca">
+                        <span class="theme-swatch marca-swatch"></span>SimulaCiencia
+                    </button>
+                    <button class="theme-opt active" data-theme="dark">
+                        <span class="theme-swatch dark-swatch"></span>Oscuro
+                    </button>
+                    <button class="theme-opt" data-theme="light">
+                        <span class="theme-swatch light-swatch"></span>Claro
+                    </button>
+                    <button class="theme-opt" data-theme="contrast">
+                        <span class="theme-swatch contrast-swatch"></span>Alto contraste
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
 
-    <!-- Header -->
-    <div class="sim-header">
-      <div class="sim-logo">⚖️</div>
-      <div>
-        <div class="sim-title">Ajuste de Reacciones</div>
-        <div class="sim-subtitle">Lavoisier · Proust · Reactivo limitante</div>
-      </div>
+    <!-- ── FILA DE CONTEXTO: reacción · frase · recuento (Ajustar) o escala y paso a paso (reactor) ── -->
+    <div class="barra-sus">
+        <span class="barra-sus-label" id="lab-reaccion">Reacción</span>
+        <div class="selector-reaccion" role="group" aria-labelledby="lab-reaccion">
+            <button type="button" id="btn-r-ant" class="flecha-r" aria-label="Reacción anterior">◀</button>
+            <span id="nombre-reaccion" class="nombre-reaccion" aria-live="polite">Combustión del propano</span>
+            <button type="button" id="btn-r-sig" class="flecha-r" aria-label="Reacción siguiente">▶</button>
+        </div>
+        <button type="button" id="btn-elegir" class="boton-suelto boton-elegir" aria-expanded="false" aria-controls="panel-elegir">Elegir…</button>
+        <p id="frase" class="sus-info" aria-live="off"></p>
+        <div class="acciones-sim">
+            <button type="button" id="sw-recuento" class="interruptor solo-ajustar" role="switch" aria-checked="true"><span class="pista-sw" aria-hidden="true"></span><span class="solo-ancho">Recuento a la vista</span><span class="solo-movil">Recuento</span></button>
+            <span class="barra-sus-label solo-reactor" id="lab-escala-r">1 dibujo =</span>
+            <div class="carril escala solo-reactor" role="radiogroup" aria-labelledby="lab-escala-r">
+                <button type="button" class="carril-btn" data-escala="molecula" role="radio" aria-checked="true">molécula</button>
+                <button type="button" class="carril-btn" data-escala="mol" role="radio" aria-checked="false">mol</button>
+            </div>
+            <button type="button" id="btn-lento-r" class="boton-suelto boton-lento solo-reactor" aria-pressed="false" title="Reacciona un grupo cada vez, más despacio"><span aria-hidden="true">🐢</span> <span class="txt-lento">Paso a paso</span></button>
+            <button type="button" id="btn-borrar-exp" class="boton-suelto solo-proust" title="Borrar la tabla de experimentos"><span aria-hidden="true">🗑</span><span class="solo-ancho"> Borrar</span></button>
+            <button type="button" class="boton-suelto boton-redondo solo-movil-b" data-reenvia="btn-ayuda" aria-label="Cómo leer la escena">?</button>
+            <button type="button" class="boton-suelto boton-redondo solo-movil-b boton-retos" data-reenvia="btn-retos" aria-label="Retos"><span aria-hidden="true">★</span></button>
+        </div>
     </div>
 
-    <!-- Configuración (engranaje) -->
-    <div class="toolbar-row">
-      <div id="ui-dropdown-container">
-        <button id="ui-dropdown-trigger" title="Configuración de visualización">⚙</button>
-        <div class="dropdown-card">
-          <div class="dropdown-label">Apariencia</div>
-          <select id="ui-theme-select">
-            <option value="dark">Oscuro</option>
-            <option value="light">Claro</option>
-            <option value="high-contrast">Alto Contraste</option>
-          </select>
-        </div>
-      </div>
+    <div class="app-container">
+        <main class="simulation-panel">
+            <div id="escena" class="escena">
+                <div id="canvas-container"></div>
+                <!-- Fichas de los coeficientes y candados de los subíndices: botones sobre la ecuación dibujada -->
+                <div id="fichas" class="capa-botones solo-ajustar" role="group" aria-label="Coeficientes de la ecuación"></div>
+                <!-- «1 dibujo =» en la balanza (Ajustar) -->
+                <div id="mandos-escala" class="mandos-lienzo mandos-escala solo-ajustar">
+                    <div class="fila-escala"><span class="lab-escala" id="lab-escala">1 dibujo =</span>
+                        <div class="carril escala" role="radiogroup" aria-labelledby="lab-escala">
+                            <button type="button" class="carril-btn" data-escala="molecula" role="radio" aria-checked="true">molécula</button>
+                            <button type="button" class="carril-btn" data-escala="mol" role="radio" aria-checked="false">mol</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Tira «La reacción, paso a paso» (Ajustar) -->
+                <div id="mandos-tira-ver" class="mandos-lienzo mandos-tira solo-ajustar">
+                    <button type="button" id="btn-ver" class="boton-suelto boton-cyan" aria-keyshortcuts="V"><span aria-hidden="true">▶</span> Ver la reacción</button>
+                    <button type="button" id="btn-atras" class="boton-suelto" hidden aria-keyshortcuts=","><span aria-hidden="true">◀</span> Paso</button>
+                    <button type="button" id="btn-adelante" class="boton-suelto boton-cyan" hidden aria-keyshortcuts=".">Paso <span aria-hidden="true">▶</span></button>
+                    <button type="button" id="btn-lento" class="boton-suelto boton-lento" aria-pressed="false" title="La reacción avanza cuando pulsas «Paso ▶»"><span aria-hidden="true">🐢</span> <span class="txt-lento">Paso a paso</span></button>
+                </div>
+                <div id="mandos-tira-pista" class="mandos-lienzo mandos-tira solo-ajustar">
+                    <button type="button" id="btn-pista" class="boton-suelto" aria-keyshortcuts="P"><span aria-hidden="true">💡</span> Una pista</button>
+                    <button type="button" id="btn-todo1" class="boton-suelto" aria-keyshortcuts="R"><span aria-hidden="true">↺</span> Todo a 1</button>
+                </div>
+                <button type="button" id="btn-comprobar" class="boton-suelto boton-cyan boton-comprobar solo-ajustar" hidden><span aria-hidden="true">✓</span> Comprobar</button>
+                <!-- Matraz: cantidades, reaccionar y reiniciar (Proust y limitante) -->
+                <div id="mandos-matraz" class="mandos-lienzo mandos-matraz solo-reactor">
+                    <div class="fila-dos">
+                        <div class="bloque-sl">
+                            <div class="fila-slider"><label for="sl-r1" id="lab-r1">H₂</label><span class="valor-slider" id="val-r1">6</span></div>
+                            <input type="range" id="sl-r1" min="1" max="12" step="1" value="3">
+                        </div>
+                        <div class="bloque-sl">
+                            <div class="fila-slider"><label for="sl-r2" id="lab-r2">O₂</label><span class="valor-slider" id="val-r2">4</span></div>
+                            <input type="range" id="sl-r2" min="1" max="12" step="1" value="4">
+                        </div>
+                    </div>
+                    <div class="fila-dos">
+                        <button type="button" id="btn-reaccionar" class="boton-suelto boton-cyan"><span aria-hidden="true">▶</span> <span class="txt-reaccionar">Reaccionar</span></button>
+                        <button type="button" id="btn-reiniciar" class="boton-suelto" aria-keyshortcuts="R"><span aria-hidden="true">↺</span> Reiniciar</button>
+                    </div>
+                </div>
+                <!-- Rendimiento (panel del reactivo limitante) -->
+                <div id="mandos-rend" class="mandos-lienzo mandos-rend solo-limitante">
+                    <div class="fila-slider"><label for="sl-rend">Rendimiento</label><span class="valor-slider" id="val-rend">100 %</span></div>
+                    <input type="range" id="sl-rend" min="10" max="100" step="5" value="100">
+                </div>
+                <!-- Gráfica de Proust: ampliar -->
+                <button type="button" id="btn-ampliar" class="boton-zoom solo-proust" aria-label="Ampliar la gráfica" title="Ampliar la gráfica">⤢</button>
+                <div id="anuncio-hueco"></div>
+            </div>
+            <div id="anuncio" class="sr-only" aria-live="polite"></div>
+        </main>
     </div>
 
-    <!-- Modo y reacción -->
-    <div class="card is-expanded">
-      <button class="card-trigger">
-        Modo
-        <span class="card-chevron">▼</span>
-      </button>
-      <div class="card-body">
-        <div class="control-group">
-          <select id="ui-mode-select">
-            <option value="balance">Ajuste (Lavoisier)</option>
-            <option value="proust">Proporciones definidas (Proust)</option>
-            <option value="limit">Reactivo limitante y rendimiento</option>
-          </select>
-          <p class="field-hint" id="mode-hint-balance">Cambia los coeficientes hasta que haya los mismos átomos de cada elemento a los dos lados.</p>
-          <p class="field-hint" id="mode-hint-proust" style="display:none;">Forma un compuesto con distintas cantidades de reactivos: la proporción en masa de sus elementos no cambia.</p>
-          <p class="field-hint" id="mode-hint-limit" style="display:none;">Elige las cantidades iniciales: un reactivo se agota antes y decide cuánto producto se forma.</p>
-        </div>
-        <div class="control-group">
-          <div class="field-label">Reacción</div>
-          <select id="ui-reaction-select"></select>
-        </div>
-        <div class="control-group">
-          <div class="field-label">Cada partícula representa</div>
-          <select id="ui-scale-select">
-            <option value="particle">Una molécula o átomo (masa en u)</option>
-            <option value="mol">Un mol (masa en g)</option>
-          </select>
-        </div>
-      </div>
+    <!-- ── ELEGIR REACCIÓN ── -->
+    <div id="panel-elegir" class="panel-flotante panel-elegir" hidden role="dialog" aria-labelledby="titulo-elegir">
+        <div class="panel-cab"><h2 id="titulo-elegir">Elige una reacción</h2><button type="button" class="boton-cerrar" data-cerrar="panel-elegir" aria-label="Cerrar">✕</button></div>
+        <div id="lista-reacciones" class="lista-reacciones"></div>
     </div>
 
-    <!-- Coeficientes (modo ajuste) -->
-    <div class="card is-expanded" id="card-coefs">
-      <button class="card-trigger">
-        Coeficientes
-        <span class="card-chevron">▼</span>
-      </button>
-      <div class="card-body">
-        <div id="coef-rows"></div>
-        <div class="control-group" style="margin-top:8px;">
-          <button id="ui-live-toggle" class="btn-emission-toggle is-on">
-            <span>Recuento en vivo</span>
-            <span class="toggle-pill"></span>
-          </button>
-          <p class="field-hint">Apágalo para que el alumnado ajuste primero y compruebe después.</p>
+    <!-- ── CÓMO LEER LA ESCENA (?) ── -->
+    <div id="panel-ayuda" class="panel-flotante panel-ayuda" hidden>
+        <div class="panel-cab"><h2>Cómo leer la escena</h2><button type="button" class="boton-cerrar" data-cerrar="panel-ayuda" aria-label="Cerrar">✕</button></div>
+        <p data-i18n="ayuda-intro">Cada bolita es un <strong>átomo</strong> y cada grupo de bolitas unidas, una <strong>molécula</strong> (o la unidad fórmula de un compuesto iónico). En una reacción los átomos no aparecen ni desaparecen: <strong>se separan y se unen de otra manera</strong>.</p>
+        <ul class="key-ideas">
+            <li data-i18n="ayuda-1"><strong>Ajustar:</strong> una ecuación está ajustada cuando hay el mismo número de átomos de cada elemento en los reactivos y en los productos. Solo se cambian los <strong>coeficientes</strong> (cuántas moléculas hay), nunca los <strong>subíndices</strong> (qué sustancia es).</li>
+            <li data-i18n="ayuda-2"><strong>La balanza de la ecuación</strong> pesa lo que dice tu ecuación. Si se inclina, la ecuación está mal escrita: en la realidad la masa siempre se conserva (ley de Lavoisier).</li>
+            <li data-i18n="ayuda-3"><strong>Moléculas y átomos:</strong> en una ecuación ajustada puede cambiar el número de moléculas (6 → 7 en el propano), pero no el de átomos (21 → 21).</li>
+            <li data-i18n="ayuda-4"><strong>Proporciones (Proust):</strong> pongas lo que pongas en el matraz, el compuesto se forma siempre con la misma proporción en masa de sus elementos. Lo que sobra queda sin reaccionar.</li>
+            <li data-i18n="ayuda-5"><strong>Reactivo limitante:</strong> el que se acaba primero y decide cuánto producto se forma. No tiene por qué ser el que está en menor cantidad: depende de la proporción de la ecuación. Con un rendimiento menor del 100 %, solo se obtiene esa parte del producto teórico.</li>
+            <li data-i18n="ayuda-6"><strong>1 dibujo = mol:</strong> cada molécula dibujada representa 6,022·10<sup>23</sup> moléculas y las masas se dan en gramos.</li>
+            <li data-i18n="ayuda-7"><strong>Colores de los átomos:</strong> H blanco, C gris, O rojo, N azul, Cl verde, S amarillo, Fe naranja… Cada átomo lleva además su símbolo. Las sustancias iónicas (NaCl, MgO, Fe₂O₃…) se dibujan como una <strong>unidad fórmula</strong>, pero en realidad forman una red.</li>
+            <li data-i18n="ayuda-8"><strong>Modelo:</strong> las moléculas no se ven. Las cajas y el círculo son la forma en que las imaginamos; el gas del matraz es invisible.</li>
+        </ul>
+        <div class="card piensa">
+            <h3>Piensa y comprueba</h3>
+            <details><summary>Con 6 H₂ y 4 O₂, ¿qué reactivo se agota antes?</summary><p>El H₂, aunque haya más H₂ que O₂. La ecuación pide 2 H₂ por cada O₂: con 6 H₂ solo reaccionan 3 O₂ y sobra 1 O₂. Compruébalo en «Reactivo limitante».</p></details>
+            <details><summary>¿Por qué no se puede ajustar el agua escribiendo H₂O₂?</summary><p>Porque H₂O₂ es otra sustancia, el peróxido de hidrógeno. Los subíndices dicen qué sustancia es; para ajustar solo se cambian los coeficientes.</p></details>
+            <details><summary>En 2 H₂O, ¿el 2 multiplica solo al H?</summary><p>No: multiplica a toda la molécula. 2 H₂O son 4 H y 2 O. Sube un coeficiente y mira cómo suben a la vez las barras de todos sus elementos.</p></details>
+            <details><summary>Si una ecuación ajustada tiene más moléculas a un lado, ¿pesa más ese lado?</summary><p>No. Lo que se conserva son los átomos, y la masa depende de los átomos. En el propano hay 6 moléculas antes y 7 después, y la masa es la misma.</p></details>
+            <details><summary>Si quemas carbón en un matraz cerrado, ¿la balanza marca menos?</summary><p>No. El CO₂ es un gas, pero sigue dentro del matraz y pesa. En un recipiente abierto el gas se escapa y por eso parece que la masa desaparece.</p></details>
         </div>
-        <div class="control-group btn-row" id="group-check" style="display:none;">
-          <button id="ui-btn-check" class="btn-primary">✓ Comprobar</button>
-        </div>
-        <div class="control-group btn-row">
-          <button id="ui-btn-animate" class="btn-primary">▶ Ver la reacción</button>
-          <button id="ui-btn-coef-reset" class="btn-secondary">↺ Todo a 1</button>
-        </div>
-      </div>
     </div>
 
-    <!-- Cantidades (modos reactor) -->
-    <div class="card is-expanded" id="card-amounts" style="display:none;">
-      <button class="card-trigger">
-        Cantidades iniciales
-        <span class="card-chevron">▼</span>
-      </button>
-      <div class="card-body">
-        <div class="control-group">
-          <div class="field-label">
-            <span id="r1-label">—</span>
-            <span class="field-readout" id="r1-val">—</span>
-          </div>
-          <input type="range" id="ui-r1-slider" min="1" max="12" value="4" step="1">
+    <!-- ── RETOS (ocultos por defecto) ──────────────────── -->
+    <aside id="panel-retos" class="panel-retos" hidden aria-labelledby="titulo-retos">
+        <div class="panel-cab"><h2 id="titulo-retos">Retos <small id="retos-modo" class="retos-modo"></small></h2><button type="button" class="boton-cerrar" data-cerrar="panel-retos" aria-label="Cerrar">✕</button></div>
+        <ol id="lista-retos" class="lista-retos"></ol>
+        <p class="nota">Se guardan en este navegador, sin enviar nada a ningún sitio.</p>
+        <div class="retos-botones">
+            <button type="button" id="btn-borrar" class="boton-suelto boton-peligro">↺ Borrar lo conseguido</button>
         </div>
-        <div class="control-group">
-          <div class="field-label">
-            <span id="r2-label">—</span>
-            <span class="field-readout" id="r2-val">—</span>
-          </div>
-          <input type="range" id="ui-r2-slider" min="1" max="12" value="4" step="1">
-          <p class="field-hint" id="amount-hint">Los deslizadores avanzan de coeficiente en coeficiente.</p>
+        <div id="confirmar-borrar" class="confirmar" hidden>
+            <p>¿Borrar los retos conseguidos en este navegador?</p>
+            <div class="retos-botones">
+                <button type="button" id="btn-borrar-si" class="boton-suelto boton-peligro">Sí, borrar</button>
+                <button type="button" id="btn-borrar-no" class="boton-suelto">Cancelar</button>
+            </div>
         </div>
-        <div class="control-group" id="group-yield">
-          <div class="field-label">
-            Rendimiento
-            <span class="field-readout" id="yield-val">100 %</span>
-          </div>
-          <input type="range" id="ui-yield-slider" min="10" max="100" value="100" step="5">
-          <p class="field-hint">Porcentaje del producto teórico que se obtiene de verdad.</p>
-        </div>
-        <div class="control-group" id="group-predict">
-          <div class="field-label">Tu predicción: ¿qué reactivo se agota?</div>
-          <select id="ui-predict-select"></select>
-        </div>
-        <div class="control-group btn-row">
-          <button id="ui-btn-run" class="btn-primary">▶ Reaccionar</button>
-          <button id="ui-btn-reset" class="btn-secondary">↺ Reiniciar</button>
-        </div>
-        <div class="control-group" id="group-clear">
-          <button id="ui-btn-clear" class="btn-secondary">🗑 Borrar tabla de experimentos</button>
-        </div>
-      </div>
-    </div>
+    </aside>
 
-    <!-- Estadísticas -->
-    <div class="card is-expanded">
-      <button class="card-trigger">
-        Estadísticas
-        <span class="card-chevron">▼</span>
-      </button>
-      <div class="card-body">
-        <div class="stats-grid">
-          <div class="stat-item"><div class="stat-label" id="stat-1-label">—</div><div class="stat-value is-small" id="stat-1">—</div></div>
-          <div class="stat-item"><div class="stat-label" id="stat-2-label">—</div><div class="stat-value is-small" id="stat-2">—</div></div>
-          <div class="stat-item"><div class="stat-label" id="stat-3-label">—</div><div class="stat-value is-small" id="stat-3">—</div></div>
-          <div class="stat-item"><div class="stat-label" id="stat-4-label">—</div><div class="stat-value is-small" id="stat-4">—</div></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Leyenda -->
-    <div class="card is-expanded">
-      <button class="card-trigger">
-        Leyenda
-        <span class="card-chevron">▼</span>
-      </button>
-      <div class="card-body" id="legend-rows"></div>
-    </div>
-
-    <!-- Información -->
-    <div class="card" id="ui-panel-info">
-      <button class="card-trigger" id="ui-info-trigger">
-        ¿Cómo funciona?
-        <span class="card-chevron">▼</span>
-      </button>
-      <div class="card-body">
-        <div class="info-section">
-          <p data-i18n="info-1">Cada bolita es un <b>átomo</b> y cada grupo de bolitas unidas, una <b>molécula</b> (o la unidad fórmula de un compuesto iónico). En una reacción los átomos <b>no aparecen ni desaparecen</b>: solo se separan y se vuelven a unir de otra manera.</p>
-          <p data-i18n="info-2"><b>Ajuste (Lavoisier).</b> Una ecuación está ajustada cuando hay el mismo número de átomos de cada elemento en reactivos y productos. Solo se cambian los <b>coeficientes</b> (cuántas partículas hay), nunca los subíndices (qué sustancia es). Si los átomos se conservan, la masa también: la balanza queda equilibrada.</p>
-          <p data-i18n="info-3"><b>Proporciones definidas (Proust).</b> Por mucho que cambien las cantidades iniciales, el compuesto se forma siempre con la misma proporción en masa de sus elementos. Lo que sobra queda sin reaccionar. Cada experimento se anota en la tabla y en la gráfica.</p>
-          <p data-i18n="info-4"><b>Reactivo limitante y rendimiento.</b> El reactivo que se agota primero limita el producto que se puede formar (producto teórico); el otro queda en exceso. Con un rendimiento menor del 100 %, solo se obtiene esa parte del producto teórico.</p>
-          <p data-i18n="info-5">Con «Un mol (masa en g)», cada partícula dibujada representa 6,022·10<sup>23</sup> partículas y las masas se dan en gramos.</p>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</aside>
-
-<!-- ── CANVAS ──────────────────────────────────────────────────────────── -->
-<div id="canvas-holder"></div>
-
-<script src="js/chem.js"></script>
-<script src="js/particles.js"></script>
-<script src="js/BalanceMode.js"></script>
-<script src="js/ReactorMode.js"></script>
-<script src="js/parametros.js"></script>
-    <script src="js/sketch.js"></script>
-
-<script>
-  // Card toggles
-  document.querySelectorAll(".card-trigger").forEach(btn => {
-    btn.addEventListener("click", () => {
-      btn.closest(".card").classList.toggle("is-expanded");
-    });
-  });
-</script>
+    <script src="js/escena-comun.js"></script>
+    <script src="js/arranque-comun.js"></script>
+    <script src="js/dibujo-comun.js"></script>
+    <script src="js/parametros.js"></script>
+    <script src="js/retos-comun.js"></script>
+    <script src="js/retos.js"></script>
+    <script src="js/datos.js"></script>
+    <script src="js/dibujo.js"></script>
+    <script src="js/escena.js"></script>
 </body>
 </html>
