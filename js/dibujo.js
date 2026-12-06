@@ -202,14 +202,19 @@ function molecula(f, cx, cy, s, o = {}) {
     if (o.fantasma) { a.forEach(([e, x, y]) => atomo(e, x, y, ELEMENTS[e].r * s, { fantasma: true })); return; }
     const enl = o.enl == null ? 1 : o.enl;
     if (!o.hueco && enl > 0.01) {
-        for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {
-            const d = Math.hypot(SPECIES[f][i][1] - SPECIES[f][j][1], SPECIES[f][i][2] - SPECIES[f][j][2]);
-            if (d >= 1.05) continue;
-            const hue = o.huecos && (o.huecos.includes(i) || o.huecos.includes(j));
-            const p = `M${a[i][1]} ${a[i][2]}L${a[j][1]} ${a[j][2]}`;
-            forma(p, { s: INK, sw: s * 0.3, lc: 'round', op: enl * (hue ? 0.35 : 1) });
-            forma(p, { s: '#c9d6e2', sw: s * 0.14, lc: 'round', op: enl * (hue ? 0.35 : 1) });
-        }
+        // varillas claras con contorno oscuro: se ven sobre el fondo oscuro y sobre el papel.
+        // Enlace doble o triple = dos o tres varillas paralelas.
+        ENLACES[f].forEach(([i, j, n]) => {
+            const hue = o.huecos && (o.huecos.includes(i) || o.huecos.includes(j)), op = enl * (hue ? 0.35 : 1);
+            const dx = a[j][1] - a[i][1], dy = a[j][2] - a[i][2], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+            const g = n === 1 ? 0.25 : n === 2 ? 0.15 : 0.11, paso = n === 2 ? 0.25 : 0.2;
+            for (let k = 0; k < n; k++) {
+                const d = (k - (n - 1) / 2) * paso * s;
+                const p = `M${a[i][1] + nx * d} ${a[i][2] + ny * d}L${a[j][1] + nx * d} ${a[j][2] + ny * d}`;
+                forma(p, { s: INK, sw: s * (g + 0.12), lc: 'butt', op });
+                forma(p, { s: '#eef4fa', sw: s * g, lc: 'butt', op });
+            }
+        });
     }
     if (o.soloEnlaces) return;
     a.slice().sort((p, q) => (p[0] === 'H') - (q[0] === 'H')).forEach(([e, x, y, i]) =>

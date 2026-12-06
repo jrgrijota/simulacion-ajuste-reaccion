@@ -58,6 +58,37 @@ const SPECIES = {
   KClO3: [["K", -1.3, 0.1], ["Cl", 0.22, 0.1], ["O", 0.22, -0.92], ["O", 1.06, 0.6], ["O", -0.62, 0.6]],
 };
 
+// ─── Enlaces de cada plantilla: [i, j, orden] ───────────────────────────────
+// Las moléculas de dos átomos llevan siempre su enlace; los pares iónicos (unidad fórmula) van
+// pegados y sin varilla. En las demás se unen los átomos vecinos (a menos de 1,05), pero nunca
+// dos hidrógenos entre sí: en los hidrocarburos cada H va unido a su carbono.
+// ORDEN_ENLACE marca los dobles y triples (estructuras de Lewis habituales en clase).
+const PARES_IONICOS = ["NaCl", "MgO", "FeS", "CaO", "KCl"];
+const REDES_IONICAS = ["Fe2O3", "Al2O3"];
+const ORDEN_ENLACE = {
+  O2: { "0-1": 2 }, N2: { "0-1": 3 }, CO: { "0-1": 3 }, NO: { "0-1": 2 },
+  CO2: { "0-1": 2, "1-2": 2 }, NO2: { "0-1": 2 }, CaCO3: { "1-2": 2 },
+};
+const ENLACES = {};
+Object.keys(SPECIES).forEach((f) => {
+  const P = SPECIES[f], out = [], ord = ORDEN_ENLACE[f] || {};
+  if (P.length === 2) { if (!PARES_IONICOS.includes(f)) out.push([0, 1, ord["0-1"] || 1]); }
+  else for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    if (P[i][0] === "H" && P[j][0] === "H") continue;
+    if (Math.hypot(P[i][1] - P[j][1], P[i][2] - P[j][2]) < 1.05) out.push([i, j, ord[i + "-" + j] || 1]);
+  }
+  ENLACES[f] = out;
+  // Separa los átomos lo justo para que entre cada par enlazado se vea la varilla
+  // (más hueco si el enlace es doble o triple). Las redes iónicas no se tocan.
+  if (!out.length || REDES_IONICAS.includes(f)) return;
+  let k = 1;
+  out.forEach(([i, j, o]) => {
+    const d = Math.hypot(P[i][1] - P[j][1], P[i][2] - P[j][2]);
+    k = Math.max(k, (ELEMENTS[P[i][0]].r + ELEMENTS[P[j][0]].r + (o > 1 ? 0.4 : 0.32)) / d);
+  });
+  if (k > 1) P.forEach((a) => { a[1] *= k; a[2] *= k; });
+});
+
 // ─── Reacciones del modo ajuste ─────────────────────────────────────────────
 // sol: coeficientes mínimos (solo para comprobar el ajuste y para la guía).
 const BALANCE_REACTIONS = [
