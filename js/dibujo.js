@@ -196,20 +196,36 @@ function atomosDe(f, cx, cy, s, rot = 0, sep = 1) {
     const c = Math.cos(rot), sn = Math.sin(rot);
     return SPECIES[f].map(([e, x, y], i) => [e, cx + (x * c - y * sn) * s * sep, cy + (x * sn + y * c) * s * sep, i]);
 }
+// Enlaces de una plantilla. Las moléculas de dos átomos (H₂, O₂, N₂, Cl₂, HCl, CO, NO) llevan
+// siempre su enlace; los pares iónicos (unidad fórmula) van pegados y sin varilla. En las demás
+// se unen los átomos vecinos (a menos de 1,05), pero nunca dos hidrógenos entre sí: en los
+// hidrocarburos cada H va unido a su carbono.
+const PARES_IONICOS = ['NaCl', 'MgO', 'FeS', 'CaO', 'KCl'];
+const _ENL = {};
+function enlacesDe(f) {
+    if (_ENL[f]) return _ENL[f];
+    const P = SPECIES[f], out = [];
+    if (P.length === 2) return (_ENL[f] = PARES_IONICOS.includes(f) ? [] : [[0, 1]]);
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        if (P[i][0] === 'H' && P[j][0] === 'H') continue;
+        if (Math.hypot(P[i][1] - P[j][1], P[i][2] - P[j][2]) < 1.05) out.push([i, j]);
+    }
+    return (_ENL[f] = out);
+}
 // Molécula. o = { rot, fantasma, hueco, huecos: [índices], enl (0..1), sep }
 function molecula(f, cx, cy, s, o = {}) {
     const a = atomosDe(f, cx, cy, s, o.rot || 0, o.sep || 1);
     if (o.fantasma) { a.forEach(([e, x, y]) => atomo(e, x, y, ELEMENTS[e].r * s, { fantasma: true })); return; }
     const enl = o.enl == null ? 1 : o.enl;
     if (!o.hueco && enl > 0.01) {
-        for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {
-            const d = Math.hypot(SPECIES[f][i][1] - SPECIES[f][j][1], SPECIES[f][i][2] - SPECIES[f][j][2]);
-            if (d >= 1.05) continue;
+        enlacesDe(f).forEach(([i, j]) => {
             const hue = o.huecos && (o.huecos.includes(i) || o.huecos.includes(j));
-            const p = `M${a[i][1]} ${a[i][2]}L${a[j][1]} ${a[j][2]}`;
-            forma(p, { s: INK, sw: s * 0.3, lc: 'round', op: enl * (hue ? 0.35 : 1) });
-            forma(p, { s: '#c9d6e2', sw: s * 0.14, lc: 'round', op: enl * (hue ? 0.35 : 1) });
-        }
+            const p = `M${a[i][1]} ${a[i][2]}L${a[j][1]} ${a[j][2]}`, op = enl * (hue ? 0.35 : 1);
+            // varilla clara con contorno oscuro: se ve tanto sobre el fondo oscuro como sobre el papel
+            forma(p, { s: INK, sw: s * 0.4, lc: 'round', op });
+            forma(p, { s: '#eef4fa', sw: s * 0.25, lc: 'round', op });
+            forma(p, { s: '#9fb4c8', sw: s * 0.07, lc: 'round', op: op * 0.9 });
+        });
     }
     if (o.soloEnlaces) return;
     a.slice().sort((p, q) => (p[0] === 'H') - (q[0] === 'H')).forEach(([e, x, y, i]) =>
