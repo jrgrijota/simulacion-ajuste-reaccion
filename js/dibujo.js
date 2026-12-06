@@ -196,35 +196,24 @@ function atomosDe(f, cx, cy, s, rot = 0, sep = 1) {
     const c = Math.cos(rot), sn = Math.sin(rot);
     return SPECIES[f].map(([e, x, y], i) => [e, cx + (x * c - y * sn) * s * sep, cy + (x * sn + y * c) * s * sep, i]);
 }
-// Enlaces de una plantilla. Las moléculas de dos átomos (H₂, O₂, N₂, Cl₂, HCl, CO, NO) llevan
-// siempre su enlace; los pares iónicos (unidad fórmula) van pegados y sin varilla. En las demás
-// se unen los átomos vecinos (a menos de 1,05), pero nunca dos hidrógenos entre sí: en los
-// hidrocarburos cada H va unido a su carbono.
-const PARES_IONICOS = ['NaCl', 'MgO', 'FeS', 'CaO', 'KCl'];
-const _ENL = {};
-function enlacesDe(f) {
-    if (_ENL[f]) return _ENL[f];
-    const P = SPECIES[f], out = [];
-    if (P.length === 2) return (_ENL[f] = PARES_IONICOS.includes(f) ? [] : [[0, 1]]);
-    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-        if (P[i][0] === 'H' && P[j][0] === 'H') continue;
-        if (Math.hypot(P[i][1] - P[j][1], P[i][2] - P[j][2]) < 1.05) out.push([i, j]);
-    }
-    return (_ENL[f] = out);
-}
 // Molécula. o = { rot, fantasma, hueco, huecos: [índices], enl (0..1), sep }
 function molecula(f, cx, cy, s, o = {}) {
     const a = atomosDe(f, cx, cy, s, o.rot || 0, o.sep || 1);
     if (o.fantasma) { a.forEach(([e, x, y]) => atomo(e, x, y, ELEMENTS[e].r * s, { fantasma: true })); return; }
     const enl = o.enl == null ? 1 : o.enl;
     if (!o.hueco && enl > 0.01) {
-        enlacesDe(f).forEach(([i, j]) => {
-            const hue = o.huecos && (o.huecos.includes(i) || o.huecos.includes(j));
-            const p = `M${a[i][1]} ${a[i][2]}L${a[j][1]} ${a[j][2]}`, op = enl * (hue ? 0.35 : 1);
-            // varilla clara con contorno oscuro: se ve tanto sobre el fondo oscuro como sobre el papel
-            forma(p, { s: INK, sw: s * 0.4, lc: 'round', op });
-            forma(p, { s: '#eef4fa', sw: s * 0.25, lc: 'round', op });
-            forma(p, { s: '#9fb4c8', sw: s * 0.07, lc: 'round', op: op * 0.9 });
+        // varillas claras con contorno oscuro: se ven sobre el fondo oscuro y sobre el papel.
+        // Enlace doble o triple = dos o tres varillas paralelas.
+        ENLACES[f].forEach(([i, j, n]) => {
+            const hue = o.huecos && (o.huecos.includes(i) || o.huecos.includes(j)), op = enl * (hue ? 0.35 : 1);
+            const dx = a[j][1] - a[i][1], dy = a[j][2] - a[i][2], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+            const g = n === 1 ? 0.25 : n === 2 ? 0.15 : 0.11, paso = n === 2 ? 0.25 : 0.2;
+            for (let k = 0; k < n; k++) {
+                const d = (k - (n - 1) / 2) * paso * s;
+                const p = `M${a[i][1] + nx * d} ${a[i][2] + ny * d}L${a[j][1] + nx * d} ${a[j][2] + ny * d}`;
+                forma(p, { s: INK, sw: s * (g + 0.12), lc: 'butt', op });
+                forma(p, { s: '#eef4fa', sw: s * g, lc: 'butt', op });
+            }
         });
     }
     if (o.soloEnlaces) return;
