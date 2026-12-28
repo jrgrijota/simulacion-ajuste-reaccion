@@ -1,6 +1,11 @@
 // Traducciones al inglés (?lang=en). Clave: texto en español tal como aparece
 // en el HTML o en las llamadas a i18n.t(); valor: texto en inglés británico.
 window.I18N_EN = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explanation",
+  "Qué se ve": "What you see",
+  "Tabla": "Table",
   // Cabecera y título
   'Simulación: Ajuste de Reacciones': 'Simulation: Balancing Equations',
   'Ajuste de Reacciones': 'Balancing Equations',

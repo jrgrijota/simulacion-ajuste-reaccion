@@ -1,6 +1,11 @@
 // Traducións ao galego (?lang=gl). Clave: texto en castelán tal como aparece
 // no HTML ou nas chamadas a i18n.t(); valor: texto en galego.
 window.I18N_GL = {
+  // Pestañas del móvil girado
+  "Experimento": "Experimento",
+  "Explicación": "Explicación",
+  "Qué se ve": "Que se ve",
+  "Tabla": "Táboa",
   // Cabeceira e título
   'Simulación: Ajuste de Reacciones': 'Simulación: Axuste de Reaccións',
   'Ajuste de Reacciones': 'Axuste de Reaccións',
