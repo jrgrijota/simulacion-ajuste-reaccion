@@ -1,6 +1,11 @@
 // Traduccions al català (?lang=ca). Clau: text en castellà tal com apareix
 // a l'HTML o a les crides a i18n.t(); valor: text en català.
 window.I18N_CA = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explicació",
+  "Qué se ve": "Què es veu",
+  "Tabla": "Taula",
   // Capçalera i títol
   'Simulación: Ajuste de Reacciones': "Simulació: Ajust de Reaccions",
   'Ajuste de Reacciones': "Ajust de Reaccions",

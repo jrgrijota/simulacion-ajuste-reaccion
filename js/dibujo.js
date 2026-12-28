@@ -298,9 +298,11 @@ function notaSubindice(G) {
     const x = G.x + 1040;
     forma(`M${x - 18} ${G.y + 22}V${G.y + 110}`, { s: THEME.cardEdge, sw: 1.5 });
     candado(x, G.y + 28);
-    T(x + 32, G.y + 46, i18n.t('Los subíndices no se tocan:'), { fs: 16, w: 700, c: THEME.text });
-    T(x + 32, G.y + 70, i18n.t('dicen qué sustancia es.'), { fs: 16, w: 600, c: THEME.textDim });
-    T(x + 32, G.y + 96, i18n.t('Toca uno y verás por qué.'), { fs: 15, c: THEME.accent, sys: true });
+    // hasta el borde de la tarjeta: si una traducción no cabe, se encoge lo justo
+    const wMax = G.x + G.w - 14 - (x + 32), cabe = (t, o) => { let f = o.fs; while (f > 11 && anchoT(t, Object.assign({}, o, { fs: f })) > wMax) f -= 0.25; return Object.assign({}, o, { fs: f }); };
+    T(x + 32, G.y + 46, i18n.t('Los subíndices no se tocan:'), cabe(i18n.t('Los subíndices no se tocan:'), { fs: 16, w: 700, c: THEME.text }));
+    T(x + 32, G.y + 70, i18n.t('dicen qué sustancia es.'), cabe(i18n.t('dicen qué sustancia es.'), { fs: 16, w: 600, c: THEME.textDim }));
+    T(x + 32, G.y + 96, i18n.t('Toca uno y verás por qué.'), cabe(i18n.t('Toca uno y verás por qué.'), { fs: 15, c: THEME.accent, sys: true }));
 }
 // Bocadillo del candado: la fórmula que saldría y qué sustancia es
 function bocadilloSubindice(b, x, y, m) {
@@ -370,12 +372,16 @@ function dibujarBalanza(G, incl, o) {
     if (THEME.foco !== 0) forma(E(cx, G.y + G.h * 0.59, G.w * 0.49, G.h * 0.48), { f: 'g:fondoFoco', bb: [cx - G.w * 0.49, G.y + G.h * 0.11, G.w * 0.98, G.h * 0.96], op: OSC() ? 1 : 0.35 });
     T(G.x + (m ? 18 : 24), G.y + (m ? 30 : 32), i18n.t('Balanza de la ecuación'), { fs: m ? 15 : 18, w: 700, c: THEME.title || THEME.text });
     if (!m) {
-        const mw = 316, mx = G.x + 436 - mw / 2, my = G.y + 11;
+        const mw = Math.max(316, anchoT(i18n.t('Modelo: así imaginamos las moléculas'), { fs: 15.5, w: 700 }) + 28), mx = G.x + 436 - mw / 2, my = G.y + 11;
         if (sombra()) rect_(mx + 2, my + 2, mw, 32, 16, { f: INK });
         rect_(mx, my, mw, 32, 16, { f: OSC() ? '#0f2c45' : THEME.pillBg, s: THEME.accent, sw: 1.6 });
         T(G.x + 436, my + 22, i18n.t('Modelo: así imaginamos las moléculas'), { fs: 15.5, w: 700, a: 'middle', c: THEME.text });
     } else T(G.x + 18, G.y + 68, i18n.t('Modelo: así imaginamos las moléculas'), { fs: 12, w: 600, c: THEME.textDim, sys: true });
-    if (!m && o.nota) T(G.x + 24, G.y + 62, o.nota, { fs: 15, c: THEME.textDim, sys: true });
+    if (!m && o.nota) {   // una línea hasta la caja de la masa de la derecha: si no cabe, se encoge lo justo
+        const wMax = G.w * 0.66; let fs = 15;
+        while (fs > 12 && anchoT(o.nota, { fs, sys: true }) > wMax) fs -= 0.5;
+        T(G.x + 24, G.y + 62, o.nota, { fs, c: THEME.textDim, sys: true });
+    }
     const dy = incl * 14 * k, yL = PV + dy, yR = PV - dy, xL = cx - BRZ, xR = cx + BRZ, pie = G.y + G.h;
     const kk = Math.max(k, 0.6), base = pie - 12;
     // ── sombra en la mesa y peana de madera (zócalo, cuerpo con veta, patas niveladoras y placa) ──
