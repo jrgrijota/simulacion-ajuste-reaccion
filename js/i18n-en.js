@@ -2,6 +2,9 @@
 // en el HTML o en las llamadas a i18n.t(); valor: texto en inglés británico.
 window.I18N_EN = {
   // Pestañas del móvil girado
+  "Ecuación": "Equation",
+  "Balanza": "Balance",
+  "Pasos": "Steps",
   "Experimento": "Experiment",
   "Explicación": "Explanation",
   "Qué se ve": "What you see",

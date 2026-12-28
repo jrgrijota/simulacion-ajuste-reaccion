@@ -233,3 +233,9 @@ body:not(.theme-contrast):not(.theme-marca) .barra-sup .theme-panel { top: 50px;
 @media (min-width: 761px) and (max-width: 940px) {
     .acciones-ajuste .boton-suelto .txt-lento, #btn-pista .txt-pista { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* Móvil girado en «Ajustar»: la composición del móvil en pestañas */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 761px) {
+    body.con-vistas .mandos-escala .lab-escala { display: none; }
+    body.con-vistas .mandos-tira .boton-suelto, body.con-vistas .boton-comprobar, body.con-vistas .boton-todo1 { height: calc(var(--u) * 44); }
+}
