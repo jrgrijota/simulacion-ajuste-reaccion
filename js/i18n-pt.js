@@ -2,6 +2,9 @@
 // Para acrescentar textos, edite este arquivo diretamente: a chave é o texto em espanhol.
 window.I18N_PT = {
   // Pestañas del móvil girado
+  "Ecuación": "Equação",
+  "Balanza": "Balança",
+  "Pasos": "Passos",
   "Experimento": "Experimento",
   "Explicación": "Explicação",
   "Qué se ve": "O que se vê",

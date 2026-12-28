@@ -2,6 +2,9 @@
 // i18n.t() deietan agertzen den bezala; balioa: euskarazko testua.
 window.I18N_EU = {
   // Pestañas del móvil girado
+  "Ecuación": "Ekuazioa",
+  "Balanza": "Balantza",
+  "Pasos": "Urratsak",
   "Experimento": "Esperimentua",
   "Explicación": "Azalpena",
   "Qué se ve": "Zer ikusten da",

@@ -49,12 +49,14 @@ function calcularEscena() {
     const movil = esMovil(), cambia = movil !== ESC_MOVIL;
     ESC_MOVIL = movil;
     const antesH = CV_H, antesW = CV_W;
-    LAY = movil ? retMovil() : retEscritorio();
+    // móvil girado en «Ajustar»: la composición del móvil en vertical, repartida en pestañas (ecuación en dos filas)
+    LAY = movil || ajustarGirado() ? retMovil() : retEscritorio();
     S._eqK = undefined;   // la ecuación vuelve a medirse (estrecha o no) en el siguiente fotograma
     CV_W = LAY.W; CV_H = LAY.H;
     colocarMandos();
     return cambia || antesH !== CV_H || antesW !== CV_W;
 }
+const ajustarGirado = () => !esReactor() && typeof esApaisadoBajo === 'function' && esApaisadoBajo();
 function retEscritorio() {
     if (!esReactor()) return { W: 1330, H: 680, movil: false,
         EQ: { x: 0, y: 0, w: 1330, h: 132 },
@@ -1261,8 +1263,10 @@ window.LETRA_APAISADO = true;
 window.VISTAS_APAISADO = () => esReactor() ? [
     { nombre: 'Experimento', x: 0, y: 0, w: 890, h: 546 },
     { nombre: 'Explicación', x: 894, y: 0, w: 436, h: 546 },
-    { nombre: 'Tabla', x: 0, y: 546, w: 1330, h: 134, letra: false },
-] : [
-    { nombre: 'Experimento', x: 0, y: 0, w: 1330, h: 680, letra: false },
-    { nombre: 'Explicación', x: 888, y: 140, w: 442, h: 540 },
-];
+    { nombre: 'Tabla', x: 0, y: 546, w: 1330, h: 134, partir: 748 },
+] : LAY && LAY.movil ? [
+    { nombre: 'Ecuación', x: 0, y: 0, w: 370, h: LAY.EQ.h },
+    { nombre: 'Balanza', x: 0, y: LAY.BAL.y - 6, w: 370, h: LAY.BAL.h + 12 },
+    { nombre: 'Explicación', x: 0, y: LAY.PAN.y - 6, w: 370, h: LAY.PAN.h + 12 },
+    { nombre: 'Pasos', x: 0, y: LAY.TIRA.y - 6, w: 370, h: LAY.TIRA.h + 12 },
+] : null;
